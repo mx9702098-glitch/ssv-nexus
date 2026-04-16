@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SSV Nexus</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#F5F5F5;--white:#FFF;--border:#E8E8EC;--border-lt:#F0F0F3;--t1:#1A1A1A;--t2:#666;--t3:#999;--accent:#5046E5;--accent-lt:#EEEDFC;--green:#16A34A;--green-bg:#F0FDF4;--green-bd:#BBF7D0;--yellow:#CA8A04;--yellow-bg:#FEFCE8;--yellow-bd:#FEF08A;--red:#DC2626;--red-bg:#FEF2F2;--red-bd:#FECACA;--purple:#7C3AED;--purple-bg:#F5F3FF;--purple-bd:#DDD6FE}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Segoe UI',sans-serif;background:var(--bg);color:var(--t1);font-size:13px;line-height:1.5;-webkit-font-smoothing:antialiased}
+
+.hd{position:fixed;top:0;left:0;right:0;z-index:100;height:46px;background:var(--white);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 14px;gap:10px}
+.logo{display:flex;align-items:center;gap:7px}
+.logo-m{width:24px;height:24px;border-radius:6px;background:var(--accent);display:flex;align-items:center;justify-content:center;color:#fff;font-size:10px;font-weight:800}
+.logo-t{font-size:14px;font-weight:700;letter-spacing:-.3px}
+.hd-r{margin-left:auto;display:flex;align-items:center;gap:6px}
+.hd-search{width:180px;height:30px;border:1px solid var(--border);border-radius:6px;padding:0 8px;font-size:12px;font-family:inherit;color:var(--t2);outline:none;background:var(--bg);transition:.15s}
+.hd-search:focus{border-color:var(--accent);background:var(--white)}
+.hd-search::placeholder{color:var(--t3)}
+.hd-btn{width:30px;height:30px;border-radius:6px;border:1px solid var(--border);background:var(--white);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:13px;position:relative;transition:.15s;color:var(--t2)}
+.hd-btn:hover{background:var(--bg);color:var(--t1)}
+.notif-dot{position:absolute;top:5px;right:5px;width:5px;height:5px;border-radius:50%;background:var(--red)}
+.upill{display:flex;align-items:center;gap:5px;padding:3px 8px 3px 3px;border-radius:16px;border:1px solid var(--border);cursor:pointer;transition:.15s;position:relative;background:var(--white)}
+.upill:hover{background:var(--bg)}
+.uav{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;background:var(--accent)}
+.uname{font-size:12px;font-weight:600}
+.utag{font-size:9px;color:var(--accent);background:var(--accent-lt);padding:1px 5px;border-radius:3px;font-weight:600}
+.rdd{position:absolute;top:calc(100% + 4px);right:0;background:var(--white);border:1px solid var(--border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.1);padding:4px;min-width:170px;opacity:0;pointer-events:none;transition:.15s;transform:translateY(-3px);z-index:200}
+.rdd.open{opacity:1;pointer-events:all;transform:none}
+.ropt{display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:6px;cursor:pointer;font-size:12px;color:var(--t2);transition:.1s}
+.ropt:hover{background:var(--bg);color:var(--t1)}
+.ropt.act{background:var(--accent-lt);color:var(--accent);font-weight:600}
+
+.app{display:flex;margin-top:46px;height:calc(100vh - 46px)}
+
+/* Sidebar - Linear style */
+.sb{width:220px;flex-shrink:0;background:var(--white);border-right:1px solid var(--border);padding:8px 6px;overflow-y:auto}
+.sb-s{margin-bottom:4px}
+.sb-l{font-size:11px;font-weight:600;color:var(--t3);padding:12px 10px 4px;letter-spacing:.02em}
+.sb-i{display:flex;align-items:center;gap:7px;padding:5px 10px;border-radius:6px;cursor:pointer;color:var(--t2);font-size:13px;transition:.08s;user-select:none}
+.sb-i:hover{background:var(--bg);color:var(--t1)}
+.sb-i.act{background:var(--accent-lt);color:var(--accent);font-weight:600}
+.sb-ic{width:16px;text-align:center;font-size:14px;color:var(--t3);flex-shrink:0}
+.sb-i.act .sb-ic{color:var(--accent)}
+.sb-bdg{margin-left:auto;font-size:9px;font-weight:700;padding:1px 5px;border-radius:6px;background:var(--accent);color:#fff;min-width:16px;text-align:center}
+.sb-bdg-y{background:var(--yellow)}
+.od{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+
+.mn{flex:1;overflow-y:auto;background:var(--bg)}
+.vw{padding:20px 28px;max-width:920px;animation:fu .15s ease}
+@keyframes fu{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+
+/* Page header */
+.ph{margin-bottom:16px}
+.ph-t{font-size:18px;font-weight:700;letter-spacing:-.3px;margin-bottom:2px}
+.ph-m{font-size:12px;color:var(--t2);display:flex;gap:6px;flex-wrap:wrap}
+
+/* Tabs */
+.xtabs{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:16px}
+.xt{padding:7px 14px;font-size:13px;font-weight:500;color:var(--t3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;transition:.15s}
+.xt:hover{color:var(--t1)}
+.xt.act{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+
+/* AI Brief - more subtle */
+.aib{background:var(--white);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:8px;padding:12px 14px;margin-bottom:14px}
+.aib-label{font-size:10px;font-weight:700;color:var(--accent);letter-spacing:.05em;margin-bottom:4px}
+.aib-txt{font-size:13px;color:var(--t2);line-height:1.6}
+.aib-ask{display:flex;gap:6px;margin-top:8px}
+.aib-ask input{flex:1;border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:12px;font-family:inherit;outline:none;transition:.15s;color:var(--t1)}
+.aib-ask input:focus{border-color:var(--accent)}
+.aib-ask input::placeholder{color:var(--t3)}
+.aib-ask button{background:var(--accent);border:none;color:#fff;font-size:11px;font-weight:600;padding:6px 12px;border-radius:6px;cursor:pointer;font-family:inherit;transition:.15s}
+.aib-ask button:hover{background:#4338CA}
+.aib-ans{margin-top:8px;background:var(--accent-lt);border-radius:6px;padding:10px;font-size:12px;color:var(--t2);line-height:1.6;display:none}
+.aib-ans.show{display:block;animation:fu .2s ease}
+
+/* Metrics */
+.mrow{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.mc{background:var(--white);border:1px solid var(--border);border-radius:8px;padding:12px}
+.mc-v{font-size:22px;font-weight:800;letter-spacing:-1px;line-height:1;margin-bottom:2px}
+.mc-l{font-size:10px;color:var(--t3);font-weight:500}
+
+/* Org card (for SSV overview) */
+.oc{background:var(--white);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:8px;cursor:pointer;transition:.1s}
+.oc:hover{border-color:#D0D0D6}
+.oc-h{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.oc-name{font-size:14px;font-weight:700}
+.oc-meta{font-size:11px;color:var(--t3)}
+
+/* Goal row */
+.grow{display:flex;align-items:center;gap:8px;margin-bottom:3px;font-size:12px}
+.grow-label{color:var(--t3);width:28px;flex-shrink:0;font-size:10px;font-weight:600}
+.grow-t{flex:1;color:var(--t2)}
+.grow-bar{width:60px;height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.grow-fill{height:100%;border-radius:2px}
+.grow-pct{width:28px;text-align:right;font-weight:700;font-size:12px}
+
+/* Project row */
+.prow{display:flex;align-items:center;gap:6px;padding:4px 0;font-size:12px}
+.prow-n{font-weight:500;width:130px;flex-shrink:0;color:var(--t1)}
+.prow-d{flex:1;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prow-o{color:var(--t2);font-size:11px;width:44px;flex-shrink:0;text-align:right}
+.prow-u{color:var(--t3);font-size:10px;width:36px;flex-shrink:0;text-align:right}
+
+/* Goal card (org detail) */
+.gc{background:var(--white);border:1px solid var(--border);border-radius:8px;margin-bottom:8px;overflow:hidden}
+.gc-h{padding:10px 14px;display:flex;align-items:center;gap:8px;cursor:pointer;transition:.08s}
+.gc-h:hover{background:var(--bg)}
+.gc-t{font-size:13px;font-weight:600;flex:1}
+.prog{width:60px;height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+.prog-f{height:100%;border-radius:2px}
+.gc-pct{font-size:12px;font-weight:700;width:28px;text-align:right}
+.arr{color:var(--t3);transition:transform .15s;font-size:10px}.arr.op{transform:rotate(90deg)}
+.gc-b{border-top:1px solid var(--border-lt)}
+.pr{display:flex;align-items:center;gap:6px;padding:7px 14px;border-bottom:1px solid var(--border-lt);cursor:pointer;transition:.08s;font-size:12px}
+.pr:last-child{border-bottom:none}
+.pr:hover{background:#FAFAFA}
+
+/* Badge */
+.bdg{display:inline-flex;padding:1px 6px;border-radius:3px;font-size:10px;font-weight:600}
+.bg{background:var(--green-bg);color:var(--green)}.by{background:var(--yellow-bg);color:var(--yellow)}.br{background:var(--red-bg);color:var(--red)}.bp{background:var(--purple-bg);color:var(--purple)}.bgy{background:var(--bg);color:var(--t3)}
+
+/* 进展 timeline */
+.ptl{position:relative;padding-left:16px;margin-bottom:14px}
+.ptl::before{content:'';position:absolute;left:4px;top:6px;bottom:6px;width:1.5px;background:var(--border)}
+.pti{position:relative;margin-bottom:6px;padding:10px 12px;background:var(--white);border:1px solid var(--border);border-radius:8px;cursor:pointer;transition:.1s}
+.pti:hover{border-color:#D0D0D6}
+.pti-d{position:absolute;left:-14px;top:14px;width:7px;height:7px;border-radius:50%;border:2px solid var(--white)}
+.pti-h{display:flex;align-items:center;gap:6px;margin-bottom:3px;font-size:12px}
+.pti-w{font-weight:600;flex:1}
+.pti-b{font-size:12px;color:var(--t2);line-height:1.5}
+.pti-x{display:none;margin-top:6px;padding-top:6px;border-top:1px solid var(--border-lt);font-size:12px;color:var(--t2)}
+.pti.exp .pti-x{display:block}
+
+/* Ask row */
+.arow{display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--white);border:1px solid var(--border);border-radius:8px;margin-bottom:5px;cursor:pointer;transition:.1s;font-size:12px}
+.arow:hover{border-color:#D0D0D6}
+.arow.pd{border-left:3px solid var(--yellow)}
+.arow-q{flex:1;font-weight:500;line-height:1.4}
+
+/* KB */
+.ctx{background:var(--white);border:1px solid var(--border);border-radius:8px;margin-bottom:6px;overflow:hidden}
+.ctx-h{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--border-lt);font-size:12px}
+.ctx-tl{flex:1;font-weight:600}
+.lay-a{padding:8px 12px;background:#FAFAFE;border-bottom:1px solid var(--border-lt)}
+.lay-p{padding:8px 12px}
+.lay-lb{font-size:9px;font-weight:700;color:var(--t3);text-transform:uppercase;letter-spacing:.04em;margin-bottom:4px}
+.aei{display:flex;align-items:flex-start;gap:5px;margin-bottom:3px;font-size:11px;color:var(--t2);line-height:1.5}
+.ati{font-size:9px;font-weight:600;padding:1px 4px;border-radius:3px;margin-right:3px}
+.at-d{background:var(--purple-bg);color:var(--purple)}.at-r{background:var(--yellow-bg);color:var(--yellow)}.at-f{background:var(--green-bg);color:var(--green)}
+.pa{width:100%;border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-size:11px;font-family:inherit;color:var(--t2);resize:none;outline:none;line-height:1.5;min-height:36px;transition:.15s}
+.pa:focus{border-color:var(--accent)}
+.pa::placeholder{color:var(--t3)}
+
+/* Stats bar */
+.wss{display:flex;gap:0;background:var(--white);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-bottom:12px}
+.wsc{flex:1;padding:10px 12px;border-right:1px solid var(--border);text-align:center}
+.wsc:last-child{border-right:none}
+.wsc-v{font-size:18px;font-weight:800;letter-spacing:-.5px;color:var(--accent)}
+.wsc-l{font-size:10px;color:var(--t3)}
+
+/* Skill */
+.skg{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:8px}
+.skc{background:var(--white);border:1px solid var(--border);border-radius:8px;padding:10px;cursor:pointer;transition:.1s}
+.skc:hover{border-color:#D0D0D6}
+.sk-tr{font-family:'SF Mono','Fira Code',monospace;font-size:10px;color:var(--accent);background:var(--accent-lt);border-radius:3px;padding:1px 5px;display:inline-block;margin-bottom:4px}
+.sk-n{font-size:12px;font-weight:600;margin-bottom:2px}
+.sk-d{font-size:11px;color:var(--t2);line-height:1.4;margin-bottom:6px}
+.sk-f{font-size:10px;color:var(--t3);display:flex;gap:4px;align-items:center}
+
+/* Member */
+.mr{display:flex;align-items:center;gap:8px;padding:7px 10px;background:var(--white);border:1px solid var(--border);border-radius:6px;margin-bottom:4px}
+.av{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;flex-shrink:0}
+.av1{background:#5046E5}.av2{background:#16A34A}.av3{background:#CA8A04}.av4{background:#7C3AED}.av5{background:#DC2626}
+
+/* Task */
+.ti{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid var(--border-lt);cursor:pointer;font-size:12px}
+.ti:last-child{border-bottom:none}
+.ck{width:13px;height:13px;border-radius:3px;border:1.5px solid #D1D5DB;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:7px;transition:.15s}
+.ti.dn .ck{background:var(--green);border-color:var(--green);color:#fff}
+.ti.dn span{text-decoration:line-through;color:var(--t3)}
+
+/* Plugin */
+.plr{background:var(--white);border:1px solid var(--border);border-radius:8px;padding:9px 12px;margin-bottom:4px;display:flex;align-items:center;gap:8px;font-size:12px}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:4px;padding:5px 10px;border-radius:6px;border:none;cursor:pointer;font-size:11px;font-weight:600;transition:.15s;font-family:inherit}
+.btn-p{background:var(--accent);color:#fff}.btn-p:hover{background:#4338CA}
+.btn-g{background:var(--white);color:var(--t2);border:1px solid var(--border)}.btn-g:hover{background:var(--bg)}
+
+/* Section */
+.st{font-size:12px;font-weight:600;color:var(--t2);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.dv{height:1px;background:var(--border);margin:14px 0}
+.info{background:var(--accent-lt);border-radius:6px;padding:8px 12px;font-size:12px;color:var(--accent);margin-bottom:10px}
+.empty{text-align:center;padding:32px;color:var(--t3);font-size:12px}
+
+/* Modal */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:200;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:.2s;backdrop-filter:blur(3px)}
+.ov.open{opacity:1;pointer-events:all}
+.mdl{background:var(--white);border-radius:12px;padding:20px;width:480px;max-width:92vw;max-height:80vh;overflow-y:auto;transform:translateY(6px);transition:transform .2s;box-shadow:0 8px 30px rgba(0,0,0,.12);border:1px solid var(--border)}
+.ov.open .mdl{transform:none}
+.mdl-t{font-size:15px;font-weight:700;margin-bottom:14px}
+.mdl-lb{font-size:10px;font-weight:600;color:var(--t3);margin-bottom:3px}
+.mdl-in{width:100%;border:1px solid var(--border);border-radius:6px;padding:7px 10px;font-size:12px;font-family:inherit;color:var(--t1);outline:none;margin-bottom:10px;line-height:1.5;resize:none;transition:.15s}
+.mdl-in:focus{border-color:var(--accent)}
+.mdl-ft{display:flex;justify-content:flex-end;gap:6px;margin-top:4px}
+.sbg{display:flex;gap:4px;margin-bottom:10px}
+.sb-btn{flex:1;padding:6px;border:1.5px solid var(--border);border-radius:6px;background:var(--white);cursor:pointer;font-size:12px;text-align:center;transition:.15s}
+.sb-btn.sg{border-color:var(--green);background:var(--green-bg);color:var(--green)}
+
+/* KB Wiki layout */
+.kb-wrap{display:flex;gap:0;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--white);margin-bottom:10px;min-height:400px}
+.kb-nav{width:200px;border-right:1px solid var(--border);padding:8px 0;overflow-y:auto;flex-shrink:0;background:#FAFAFA}
+.kb-nav-s{padding:0 8px;margin-bottom:12px}
+.kb-nav-label{font-size:10px;font-weight:600;color:var(--t3);padding:8px 8px 3px;letter-spacing:.02em}
+.kb-nav-item{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:5px;cursor:pointer;font-size:12px;color:var(--t2);transition:.08s}
+.kb-nav-item:hover{background:var(--border-lt);color:var(--t1)}
+.kb-nav-item.act{background:var(--accent-lt);color:var(--accent);font-weight:600}
+.kb-nav-tag{font-size:9px;padding:1px 4px;border-radius:3px;background:var(--bg);color:var(--t3)}
+.kb-nav-count{margin-left:auto;font-size:10px;color:var(--t3)}
+.kb-content{flex:1;padding:16px 20px;overflow-y:auto}
+.kb-title{font-size:16px;font-weight:700;margin-bottom:2px}
+.kb-meta{font-size:11px;color:var(--t3);margin-bottom:14px;display:flex;gap:8px}
+.kb-section{margin-bottom:14px}
+.kb-section-h{font-size:12px;font-weight:700;color:var(--t1);margin-bottom:4px;padding-bottom:3px;border-bottom:1px solid var(--border-lt)}
+.kb-section-item{display:flex;align-items:flex-start;gap:6px;font-size:12px;color:var(--t2);line-height:1.55;padding:2px 0}
+.kb-section-item::before{content:'·';color:var(--t3);font-weight:700;flex-shrink:0}
+.kb-sources{margin-top:14px;padding-top:10px;border-top:1px solid var(--border)}
+.kb-src-label{font-size:10px;font-weight:600;color:var(--t3);margin-bottom:4px}
+.kb-src-item{display:inline-flex;font-size:10px;color:var(--t2);background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:2px 6px;margin-right:4px;margin-bottom:3px;cursor:pointer}
+.kb-src-item:hover{border-color:var(--accent);color:var(--accent)}
+.kb-annotation{margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
+.kb-ann-label{font-size:10px;font-weight:600;color:var(--t3);margin-bottom:4px}
+
+#toast{position:fixed;bottom:16px;right:16px;background:#1A1A1A;color:#fff;padding:8px 16px;border-radius:8px;font-size:12px;z-index:999;box-shadow:0 4px 16px rgba(0,0,0,.15);opacity:0;transition:.2s;pointer-events:none;max-width:320px}
+#toast.show{opacity:1}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#E0E0E0;border-radius:2px}
+</style>
+</head>
+<body>
+<header class="hd">
+  <div class="logo"><div class="logo-m">N</div><div class="logo-t">SSV Nexus</div></div>
+  <input class="hd-search" placeholder="搜索…">
+  <div class="hd-r">
+    <div class="hd-btn" id="notif-btn" onclick="toggleNotif()" style="position:relative">🔔<div class="notif-dot"></div>
+      <div id="notif-panel" style="position:absolute;top:calc(100% + 6px);right:0;width:320px;background:var(--white);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:0;opacity:0;pointer-events:none;transition:.15s;transform:translateY(-3px);z-index:200;overflow:hidden">
+        <div style="padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between">
+          <span style="font-size:13px;font-weight:600">通知</span>
+          <span style="font-size:10px;color:var(--accent);cursor:pointer" onclick="event.stopPropagation();toast('已全部标为已读')">全部已读</span>
+        </div>
+        <div style="max-height:320px;overflow-y:auto">
+          <div style="padding:10px 14px;border-bottom:1px solid var(--border-lt);cursor:pointer;transition:.08s" onmouseover="this.style.background='var(--bg)'" onmouseout="this.style.background=''" onclick="event.stopPropagation();sY('edu');cm2()">
+            <div style="font-size:12px;font-weight:500;margin-bottom:2px">林老师发布了新进展</div>
+            <div style="font-size:11px;color:var(--t3)">教育实验室 · 教师培训 · 1天前</div>
+          </div>
+          <div style="padding:10px 14px;border-bottom:1px solid var(--border-lt);cursor:pointer;background:var(--yellow-bg)" onmouseover="this.style.opacity='.8'" onmouseout="this.style.opacity='1'" onclick="event.stopPropagation();showAsk('a1');cm2()">
+            <div style="font-size:12px;font-weight:500;margin-bottom:2px">追问超时：K12 质量测试结果</div>
+            <div style="font-size:11px;color:var(--yellow)">期望明天内回复 · 徐老师 · 2天前</div>
+          </div>
+          <div style="padding:10px 14px;border-bottom:1px solid var(--border-lt);cursor:pointer" onmouseover="this.style.background='var(--bg)'" onmouseout="this.style.background=''" onclick="event.stopPropagation();sY('inno');cm2()">
+            <div style="font-size:12px;font-weight:500;margin-bottom:2px;color:var(--accent)">AI 提醒：食物银行项目 6 天未更新</div>
+            <div style="font-size:11px;color:var(--t3)">社会创新 · 赵社工 · 建议跟进</div>
+          </div>
+          <div style="padding:10px 14px;cursor:pointer" onmouseover="this.style.background='var(--bg)'" onmouseout="this.style.background=''" onclick="event.stopPropagation();sY('platform');cm2()">
+            <div style="font-size:12px;font-weight:500;margin-bottom:2px">知识库更新：Q2 平台运营策略会</div>
+            <div style="font-size:11px;color:var(--t3)">公益平台 · AI 提炼完成 · 3天前</div>
+          </div>
+        </div>
+        <div style="padding:8px 14px;border-top:1px solid var(--border);text-align:center">
+          <span style="font-size:11px;color:var(--accent);cursor:pointer" onclick="event.stopPropagation();sY('inbox');cm2()">查看全部 →</span>
+        </div>
+      </div>
+    </div>
+    <div class="upill" id="upill" onclick="document.getElementById('rdd').classList.toggle('open')">
+      <div class="uav" id="uav">张</div>
+      <div><div class="uname" id="uname">张总</div><div class="utag" id="utag">总览</div></div>
+      <span style="font-size:9px;color:var(--t3)">▾</span>
+      <div class="rdd" id="rdd">
+        <div class="ropt act" onclick="sr('boss')">总览视角 · 张总</div>
+        <div class="ropt" onclick="sr('pm')">负责人 · 林老师</div>
+        <div class="ropt" onclick="sr('member')">成员 · 徐老师</div>
+      </div>
+    </div>
+  </div>
+</header>
+<div class="app"><nav class="sb" id="sb"></nav><main class="mn" id="mn"></main></div>
+
+<div class="ov" id="m-update" onclick="cm('m-update')"><div class="mdl" onclick="event.stopPropagation()">
+  <div class="mdl-t">发布本周进展</div>
+  <div style="background:var(--accent-lt);border-radius:6px;padding:8px 10px;font-size:11px;color:var(--accent);margin-bottom:10px;line-height:1.5">AI 已根据本周 2 次腾讯会议和 1 份文档更新，为你起草了以下内容。请确认或修改后发布。</div>
+  <div class="mdl-lb">整体状态</div>
+  <div class="sbg"><div class="sb-btn sg">顺利</div><div class="sb-btn">有风险</div><div class="sb-btn">受阻</div></div>
+  <div class="mdl-lb">本周进展</div><textarea class="mdl-in" rows="3">完成第 3 场线上培训，覆盖 120 名教师，满意度 92%。</textarea>
+  <div class="mdl-lb">下周计划</div><textarea class="mdl-in" rows="2">第 4 场培训，增加 30% 实操时间。</textarea>
+  <div class="mdl-ft"><button class="btn btn-g" onclick="cm('m-update')">取消</button><button class="btn btn-p" onclick="pubUpdate()">发布</button></div>
+</div></div>
+
+<div class="ov" id="m-ask-d" onclick="cm('m-ask-d')"><div class="mdl" onclick="event.stopPropagation()"><div id="ask-dc"></div></div></div>
+
+<div class="ov" id="m-upload" onclick="cm('m-upload')"><div class="mdl" onclick="event.stopPropagation()">
+  <div class="mdl-t">上传上下文</div>
+  <div class="mdl-lb">来源</div>
+  <div class="sbg"><div class="sb-btn sg">腾讯会议</div><div class="sb-btn">腾讯文档</div><div class="sb-btn">AI 对话</div></div>
+  <div class="mdl-lb">内容</div><textarea class="mdl-in" rows="4">参会人：林老师、徐老师
+决策：第4期培训增加30%实操时间
+风险：部分学校设备老旧</textarea>
+  <div class="mdl-ft"><button class="btn btn-g" onclick="cm('m-upload')">取消</button><button class="btn btn-p" onclick="cm('m-upload');toast('AI 提炼完成 · Wiki「教师培训体系」已更新 +2 条 · 新增 1 条风险识别')">AI 提炼</button></div>
+</div></div>
+
+<!-- Publish Notification Modal -->
+<div class="ov" id="m-notify" onclick="cm('m-notify')"><div class="mdl" style="width:520px" onclick="event.stopPropagation()">
+  <div class="mdl-t">发布通知</div>
+  <div class="mdl-lb">发送范围</div>
+  <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px">
+    <span id="nr-all" style="font-size:11px;padding:5px 10px;border:1.5px solid var(--accent);border-radius:6px;background:var(--accent-lt);color:var(--accent);cursor:pointer;font-weight:600" onclick="selNotifRange(this,'all')">全员</span>
+    <span style="font-size:11px;padding:5px 10px;border:1.5px solid var(--border);border-radius:6px;cursor:pointer;color:var(--t2)" onclick="selNotifRange(this,'edu')">教育实验室</span>
+    <span style="font-size:11px;padding:5px 10px;border:1.5px solid var(--border);border-radius:6px;cursor:pointer;color:var(--t2)" onclick="selNotifRange(this,'inno')">社会创新</span>
+    <span style="font-size:11px;padding:5px 10px;border:1.5px solid var(--border);border-radius:6px;cursor:pointer;color:var(--t2)" onclick="selNotifRange(this,'cult')">文化与传播</span>
+    <span style="font-size:11px;padding:5px 10px;border:1.5px solid var(--border);border-radius:6px;cursor:pointer;color:var(--t2)" onclick="selNotifRange(this,'platform')">公益平台</span>
+  </div>
+  <div class="mdl-lb">通知内容</div>
+  <textarea class="mdl-in" rows="4" placeholder="输入通知内容…">下周五（4月25日）前，所有项目请更新最新进展，包括当前阻塞和需要的支持。</textarea>
+  <div class="mdl-lb">优先级</div>
+  <div style="display:flex;gap:6px;margin-bottom:10px">
+    <span style="font-size:11px;padding:4px 10px;border:1.5px solid var(--border);border-radius:6px;cursor:pointer;color:var(--t2)" onclick="this.style.borderColor='var(--accent)';this.style.color='var(--accent)';this.style.background='var(--accent-lt)'">普通</span>
+    <span style="font-size:11px;padding:4px 10px;border:1.5px solid var(--yellow-bd);border-radius:6px;cursor:pointer;color:var(--yellow);background:var(--yellow-bg)">重要</span>
+    <span style="font-size:11px;padding:4px 10px;border:1.5px solid var(--border);border-radius:6px;cursor:pointer;color:var(--t2)" onclick="this.style.borderColor='var(--red)';this.style.color='var(--red)';this.style.background='var(--red-bg)'">紧急</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">
+    <input type="checkbox" id="need-receipt" checked style="accent-color:var(--accent)">
+    <label for="need-receipt" style="font-size:12px;color:var(--t2)">需要已读回执（接收人确认已读后你会收到通知）</label>
+  </div>
+  <div class="mdl-ft" style="margin-top:10px">
+    <button class="btn btn-g" onclick="cm('m-notify')">取消</button>
+    <button class="btn btn-p" onclick="cm('m-notify');toast('通知已发布给全员，等待 24 人确认已读')">发布通知</button>
+  </div>
+</div></div>
+
+<!-- New Project Modal -->
+<div class="ov" id="m-new-proj" onclick="cm('m-new-proj')"><div class="mdl" style="width:580px" onclick="event.stopPropagation()">
+  <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--t3);margin-bottom:10px">
+    <span style="width:18px;height:18px;border-radius:5px;background:var(--accent);display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:9px;font-weight:700">N</span>
+    SSV › 新项目
+  </div>
+  <input style="width:100%;border:none;outline:none;font-size:22px;font-weight:700;font-family:inherit;color:var(--t1);margin-bottom:4px;padding:0" placeholder="项目名称">
+  <input style="width:100%;border:none;outline:none;font-size:13px;font-family:inherit;color:var(--t3);margin-bottom:14px;padding:0" placeholder="添加一句话摘要…">
+  <!-- Clickable property chips -->
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px;padding-bottom:14px;border-bottom:1px solid var(--border)">
+    <span style="font-size:11px;color:var(--t2);background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:4px 10px;cursor:pointer;transition:.1s" onclick="this.style.borderColor='var(--accent)';this.textContent='Backlog';this.style.color='var(--accent)'" onmouseover="this.style.background='var(--accent-lt)'" onmouseout="this.style.background='var(--bg)'">Backlog 积压</span>
+    <span style="font-size:11px;color:var(--t2);background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:4px 10px;cursor:pointer" onclick="toast('选择优先级：紧急 / 高 / 中 / 低')">--- 无优先级</span>
+    <span style="font-size:11px;color:var(--t2);background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:4px 10px;cursor:pointer" onclick="this.innerHTML='<strong style=color:var(--accent)>林老师</strong>';toast('已选择负责人')">负责人</span>
+    <span style="font-size:11px;color:var(--t2);background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:4px 10px;cursor:pointer" onclick="this.innerHTML='3 人已选';toast('已添加成员')">成员</span>
+    <span style="font-size:11px;color:var(--t2);background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:4px 10px;cursor:pointer" onclick="this.innerHTML='<strong>4月</strong> → <strong>7月</strong>';this.style.color='var(--t1)';toast('已设置时间')">开始 → 截止</span>
+    <span style="font-size:11px;color:var(--t2);background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:4px 10px;cursor:pointer" onclick="this.innerHTML='<strong style=color:var(--accent)>教育赋能规模化</strong>';toast('已关联目标')">关联目标</span>
+    <span style="font-size:11px;color:var(--t2);background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:4px 10px;cursor:pointer" onclick="this.innerHTML='教育 · 培训';toast('已添加标签')">标签</span>
+    <span style="font-size:11px;color:var(--t2);background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:4px 10px;cursor:pointer" onclick="toast('选择依赖项目')">依赖关系</span>
+    <span style="font-size:11px;color:var(--t2);background:var(--bg);border:1px solid var(--border);border-radius:5px;padding:4px 10px;cursor:pointer" onclick="toast('选择所属团队')">所属团队</span>
+  </div>
+  <textarea style="width:100%;border:none;outline:none;font-size:13px;font-family:inherit;color:var(--t2);resize:none;min-height:140px;padding:0;line-height:1.6" placeholder="写一段项目描述、项目简报，或者先收集想法…"></textarea>
+  <!-- Milestones -->
+  <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:12px">
+    <div style="display:flex;align-items:center;margin-bottom:8px">
+      <span style="font-size:13px;font-weight:600;flex:1">里程碑</span>
+      <span style="font-size:16px;color:var(--accent);cursor:pointer;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:4px;border:1px solid var(--border)" onclick="document.getElementById('ms-area').style.display='block';toast('添加里程碑')">+</span>
+    </div>
+    <div id="ms-area" style="display:none">
+      <div style="display:flex;gap:6px;margin-bottom:6px">
+        <input style="flex:1;border:1px solid var(--border);border-radius:5px;padding:5px 8px;font-size:12px;font-family:inherit;outline:none" placeholder="里程碑名称，如「设计完成」">
+        <input style="width:100px;border:1px solid var(--border);border-radius:5px;padding:5px 8px;font-size:12px;font-family:inherit;outline:none" placeholder="目标日期">
+      </div>
+    </div>
+  </div>
+  <!-- 导入区域 -->
+  <div style="border-top:1px solid var(--border);padding-top:12px;margin-top:8px">
+    <div style="font-size:13px;font-weight:600;margin-bottom:8px">导入</div>
+    <div style="display:flex;flex-wrap:wrap;gap:4px">
+      <span style="font-size:11px;padding:5px 10px;border:1px solid var(--border);border-radius:6px;cursor:pointer;color:var(--t2);transition:.1s" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--t2)'" onclick="toast('从腾讯文档导入')">腾讯文档</span>
+      <span style="font-size:11px;padding:5px 10px;border:1px solid var(--border);border-radius:6px;cursor:pointer;color:var(--t2);transition:.1s" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--t2)'" onclick="toast('从 AI 聊天记录导入')">AI 聊天记录</span>
+      <span style="font-size:11px;padding:5px 10px;border:1px solid var(--border);border-radius:6px;cursor:pointer;color:var(--t2);transition:.1s" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--t2)'" onclick="toast('从知识库导入')">知识库</span>
+      <span style="font-size:11px;padding:5px 10px;border:1px solid var(--border);border-radius:6px;cursor:pointer;color:var(--t2);transition:.1s" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--t2)'" onclick="toast('从 TAPD 导入')">TAPD</span>
+      <span style="font-size:11px;padding:5px 10px;border:1px solid var(--border);border-radius:6px;cursor:pointer;color:var(--t2);transition:.1s" onmouseover="this.style.borderColor='var(--accent)';this.style.color='var(--accent)'" onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--t2)'" onclick="toast('从 GitHub 仓库导入')">GitHub</span>
+    </div>
+  </div>
+  <div class="mdl-ft" style="margin-top:16px">
+    <button class="btn btn-g" onclick="cm('m-new-proj')">取消</button>
+    <button class="btn btn-p" onclick="cm('m-new-proj');toast('项目已创建')">创建项目</button>
+  </div>
+</div></div>
+
+<div class="ov" id="m-kb-q" onclick="cm('m-kb-q')"><div class="mdl" onclick="event.stopPropagation()">
+  <div class="mdl-t">查询知识库</div>
+  <div class="mdl-lb">提问</div><input class="mdl-in" style="height:36px" value="培训效果如何？共性问题有哪些？">
+  <div id="kb-ans" style="display:none;background:var(--accent-lt);border-radius:6px;padding:10px;margin-top:4px;font-size:12px;color:var(--t2);line-height:1.6">
+    <div style="font-size:9px;font-weight:700;color:var(--accent);margin-bottom:4px">检索结果</div>
+    第 3 期满意度 92%。<strong>共性问题：</strong>① AI 入口隐蔽 ② 网络条件限制 ③ 实操时间不足。<strong>已决策：</strong>第 4 期增加 30% 实操。
+  </div>
+  <div class="mdl-ft"><button class="btn btn-g" onclick="cm('m-kb-q')">关闭</button><button class="btn btn-p" onclick="document.getElementById('kb-ans').style.display='block'">检索</button></div>
+</div></div>
+
+<!-- Global AI Chat Float -->
+<div id="ai-fab" onclick="toggleAI()" style="position:fixed;bottom:20px;right:20px;width:44px;height:44px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;box-shadow:0 4px 16px rgba(80,70,229,.35);z-index:150;transition:.2s" onmouseover="this.style.transform='scale(1.08)'" onmouseout="this.style.transform=''">✦</div>
+<div id="ai-panel" style="position:fixed;bottom:76px;right:20px;width:400px;max-height:560px;background:var(--white);border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.15);z-index:150;display:none;flex-direction:column;overflow:hidden">
+  <div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px">
+    <div style="width:24px;height:24px;border-radius:6px;background:var(--accent);display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px;font-weight:700">✦</div>
+    <div style="flex:1"><div style="font-size:13px;font-weight:700">Nexus AI</div><div style="font-size:10px;color:var(--t3)">你的 AI 工作搭档 · ⌘J</div></div>
+    <span style="font-size:16px;color:var(--t3);cursor:pointer" onclick="toggleAI()">×</span>
+  </div>
+  <!-- Personal Memory Context Banner -->
+  <div id="ai-context-banner" style="padding:8px 16px;background:#FAFAFE;border-bottom:1px solid var(--border-lt);display:flex;align-items:center;gap:6px">
+    <div style="width:5px;height:5px;border-radius:50%;background:var(--green);flex-shrink:0"></div>
+    <span style="font-size:10px;color:var(--t2)" id="ai-ctx-text">已加载你的工作上下文 · 2 个项目 · 3 条未完事项</span>
+    <span style="font-size:10px;color:var(--accent);margin-left:auto;cursor:pointer" onclick="showMyContext()">查看</span>
+  </div>
+  <div id="ai-msgs" style="flex:1;padding:12px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;min-height:240px">
+    <div id="ai-welcome" style="font-size:11px;color:var(--t3);text-align:center;padding:12px 0">随便聊，我会帮你整理思路、回答问题、起草文档。<br>对话中的进展更新会提示你同步到看板。</div>
+  </div>
+  <div style="padding:10px 12px;border-top:1px solid var(--border);display:flex;gap:6px">
+    <input id="ai-chat-input" style="flex:1;border:1px solid var(--border);border-radius:6px;padding:7px 10px;font-size:12px;font-family:inherit;outline:none" placeholder="说点什么…汇报、提问、整理思路都行" onkeydown="if(event.key==='Enter')sendAI()">
+    <button style="background:var(--accent);border:none;color:#fff;font-size:11px;font-weight:600;padding:7px 12px;border-radius:6px;cursor:pointer;font-family:inherit" onclick="sendAI()">发送</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+<script>
+const SSV_STRATEGY={
+  year:'2026',updated:'2026-01-15',author:'张总',
+  directions:[
+    {id:'s1',title:'教育赋能规模化',desc:'从试点走向覆盖，2026 年赋能 500 所学校'},
+    {id:'s2',title:'平台智能化',desc:'用 AI 提升捐赠匹配效率和平台运营质量'},
+    {id:'s3',title:'社会创新孵化',desc:'探索可复制的社区公益模式，孵化 10 个项目'},
+  ]
+};
+const O=[
+  {id:'edu',n:'教育实验室',c:'#5046E5',ic:'教',lead:'林老师',mc:8,desc:'以技术赋能教育公平，探索 AI 在教育场景的创新应用。',strategy:'s1',
+   kb:{docs:24,fields:312,last:'2天前',meet:14,doc:8,ai:2},
+   goals:[{id:1,t:'年度筹款额突破 2000 万，赋能 500 所学校',s:'green',p:38,a:1,note:'Q2 优先级提升，教育赋能是今年核心方向。如果资源不够可以从其他方向调配。',noteDate:'4月2日',krs:[{t:'KR1: 累计赋能学校数达到 500 所',p:38,s:'green'},{t:'KR2: 教师培训覆盖率达到 80%',p:45,s:'green'},{t:'KR3: 学校续约率 >90%',p:30,s:'yellow'}]},{id:2,t:'完成教师 AI 工具培训体系搭建',s:'yellow',p:55,krs:[{t:'KR1: 完成 4 期培训，覆盖 200 名教师',p:60,s:'green'},{t:'KR2: 培训满意度 >90%',p:55,s:'yellow'}]}],
+   proj:[{n:'教师 AI 工具培训',o:'林老师',s:'green',gid:2,pl:'已完成 3 场，满意度 92%',u:'1天前',start:'3月',end:'6月',
+     milestones:[{t:'第1-2期培训',s:'done'},{t:'第3-4期培训',s:'active'},{t:'总结评估',s:'todo'}],
+     comments:[{who:'林老师',t:'2小时前',txt:'今天第3场结束了，效果不错，反馈数据明天整理'},{who:'张总',t:'1小时前',txt:'满意度数据什么时候出来？'},{who:'林老师',t:'30分钟前',txt:'明天整理完发进展'}],
+     tasks:[{t:'准备第4期培训材料',assignee:'徐老师',done:false},{t:'整理第3期反馈分析报告',assignee:'徐老师',done:false},{t:'制作培训回放视频',assignee:'周老师',done:false},{t:'联系网络差的学校确认方案',assignee:'吴老师',done:true}]},
+   {n:'K12 课程内容 AI 化',o:'徐老师',s:'yellow',gid:2,pl:'框架已定，AI 质量测试中',u:'3天前',start:'3月',end:'7月',
+     milestones:[{t:'框架设计',s:'done'},{t:'AI 质量测试',s:'active'},{t:'内容上线',s:'todo'}],
+     comments:[{who:'徐老师',t:'3天前',txt:'准确率 78%，还需要优化提示词'}],
+     tasks:[{t:'优化提示词策略',assignee:'徐老师',done:false},{t:'输出改进版内容',assignee:'徐老师',done:false},{t:'手册 FAQ 章节撰写',assignee:'林老师',done:false}]},
+   {n:'学校合作伙伴拓展',o:'吴老师',s:'green',gid:1,pl:'本季新签 12 所，超目标',u:'昨天',start:'1月',end:'12月',
+     milestones:[{t:'Q1 试点10所',s:'done'},{t:'Q2 推广25所',s:'active'},{t:'Q3 覆盖40所',s:'todo'},{t:'Q4 达成50所',s:'todo'}],
+     comments:[]}],
+   updates:[{who:'林老师',av:'林',avc:'av1',proj:'教师培训',s:'green',t:'1天前',src:2,pg:'完成第 3 场培训，120 名教师，满意度 92%，47 条改进建议。',pn:'第 4 场增加 30% 实操。',sup:''},{who:'吴老师',av:'吴',avc:'av2',proj:'学校拓展',s:'green',t:'昨天',src:1,pg:'新签 3 所，累计 12 所，超目标。',pn:'本周完成 2 所签约。',sup:''}],
+   asks:[{id:'a1',q:'K12 AI 内容质量测试结果？需要调整方向吗？',fr:'张总',to:'徐老师',st:'pending',t:'2天前',dl:'明天内',ans:''},{id:'a2',q:'满意度 92% 来源是问卷还是访谈？',fr:'张总',to:'林老师',st:'answered',t:'5天前',dl:'3天内',ans:'在线问卷回收率 85%（102/120），加 8 人焦点访谈。数据可信。'}],
+   skills:[{n:'课程大纲生成器',d:'输入目标和年级，生成结构化大纲',tr:'/课程大纲',au:'林老师',u:47,v:'v1.3'},{n:'学生反馈分析',d:'上传反馈表，AI 归纳共性问题',tr:'/分析反馈',au:'徐老师',u:23,v:'v1.1'},{n:'培训总结生成',d:'粘贴记录，生成摘要和行动项',tr:'/培训总结',au:'林老师',u:15,v:'v1.0'}],
+   apps:[{n:'EduBrief',v:'v1.2',d:'教案智能简报，支持 8 个学科',au:'林老师',st:'stable'},{n:'QuizGen',v:'v0.8β',d:'基于知识点自动出题',au:'周老师',st:'beta'}],
+   kbItems:[{tp:'meeting',tl:'腾讯会议',ti:'Q2 培训计划研讨',tm:'4月10日',ai:[{tg:'decision',tx:'培训分四期，每期 30-40 名教师。'},{tg:'risk',tx:'部分学校网络差，准备离线包。'},{tg:'followup',tx:'林老师本周准备离线包。'}],an:'补充：教材平台 AI 入口隐蔽，需反馈产品团队。'},{tp:'doc',tl:'腾讯文档',ti:'培训手册 v2',tm:'4月5日',ai:[{tg:'decision',tx:'12 个核心场景，每个配演示视频。'},{tg:'followup',tx:'第二期前完成审阅。'}],an:''}],
+   members:[{n:'林老师',r:'负责人',c:'av1'},{n:'徐老师',r:'内容',c:'av2'},{n:'吴老师',r:'拓展',c:'av3'},{n:'周老师',r:'工具',c:'av4'}],
+   wiki:[
+     {id:'w1',title:'教师培训体系',tags:['核心'],updated:'4月15日',srcCount:3,
+      sections:[
+        {h:'核心决策',items:['培训分四期进行，每期 30-40 名教师','第一期重点讲 AI 提示词技巧','第四期增加 30% 实操时间，减少讲解时长']},
+        {h:'当前进展',items:['已完成 3 期，覆盖 120 名教师','综合满意度 92%，收到 47 条改进建议','改进方向聚焦：实操时间不足、工具入口隐蔽']},
+        {h:'已知风险',items:['部分学校网络条件差，需准备离线培训包','教材平台 AI 功能入口隐蔽，需反馈产品团队']},
+        {h:'待办事项',items:['林老师本周准备离线培训包','制作培训回放视频供自学']}
+      ],
+      sources:['Q2 培训计划研讨 · 4/10','培训手册 v2 · 4/5','第3期培训反馈 · 4/14']},
+     {id:'w2',title:'K12 课程内容 AI 化',tags:['进行中'],updated:'4月13日',srcCount:2,
+      sections:[
+        {h:'方案概要',items:['内容框架已确定，以实操案例为主','12 个核心 AI 工具场景，每个场景配演示视频']},
+        {h:'质量测试',items:['AI 生成内容框架质量评分 7.2/10','知识点描述准确率约 78%，低于上线标准','当前策略：不调整方向，优化提示词']},
+        {h:'待办事项',items:['下周输出提示词优化版本','第二期培训前完成手册审阅']}
+      ],
+      sources:['内容 AI 化评估会 · 4/12','培训手册 v2 · 4/5']},
+     {id:'w3',title:'学校合作伙伴拓展',tags:['超预期'],updated:'4月15日',srcCount:1,
+      sections:[
+        {h:'进展',items:['本季新签 12 所学校合作协议，超出目标（10 所）','5 所意向学校进入合同谈判阶段']},
+        {h:'策略',items:['优先攻克制造业和金融业头部客户','以标杆案例驱动同行业渗透']}
+      ],
+      sources:['企业客户拓展策略讨论 · 4/12']}
+   ]},
+  {id:'inno',n:'社会创新',c:'#16A34A',ic:'创',lead:'赵社工',mc:6,desc:'孵化社区公益项目，用数字化手段解决社会问题。',strategy:'s3',
+   kb:{docs:8,fields:56,last:'1周前',meet:5,doc:3,ai:0},
+   goals:[{id:4,t:'孵化 10 个社区项目，覆盖 5 个城市',s:'red',p:20,a:1,krs:[{t:'KR1: 启动社区项目数 ≥10',p:20,s:'red'},{t:'KR2: 覆盖城市数 ≥5',p:15,s:'red'}]}],
+   proj:[{n:'社区食物银行数字化',o:'赵社工',s:'red',gid:4,pl:'技术对接遇阻，系统不兼容',u:'6天前',start:'2月',end:'8月',
+     milestones:[{t:'需求调研',s:'done'},{t:'技术对接',s:'active'},{t:'系统上线',s:'todo'}],comments:[]},
+   {n:'青少年职业探索营',o:'钱志愿',s:'yellow',gid:4,pl:'营期设计完成，招募中',u:'3天前',start:'3月',end:'6月',
+     milestones:[{t:'营期设计',s:'done'},{t:'志愿者招募',s:'active'},{t:'营期执行',s:'todo'}],comments:[]}],
+   updates:[{who:'赵社工',av:'赵',avc:'av5',proj:'食物银行',s:'red',t:'6天前',src:1,pg:'合作方系统 2015 年部署，API 不兼容。',pn:'联系两家外包评估。',sup:'需要 SSV 技术支持介入。'}],
+   asks:[{id:'a3',q:'技术替代方案有眉目吗？需要调技术资源吗？',fr:'张总',to:'赵社工',st:'pending',t:'3天前',dl:'本周内',ans:''}],
+   skills:[],apps:[],kbItems:[{tp:'meeting',tl:'腾讯会议',ti:'食物银行技术评估会',tm:'4月9日',ai:[{tg:'risk',tx:'系统过旧，改造 15-25 万。'},{tg:'decision',tx:'先探索轻量替代。'}],an:''}],
+   members:[{n:'赵社工',r:'负责人',c:'av5'},{n:'钱志愿',r:'执行',c:'av3'}],
+   wiki:[{id:'w4',title:'食物银行数字化方案',tags:['阻塞'],updated:'4月9日',srcCount:1,
+     sections:[{h:'技术现状',items:['合作方系统 2015 年部署，API 不兼容','改造成本预估 15-25 万元，周期 2-3 个月']},{h:'决策',items:['优先探索轻量化替代方案（人工录入+AI 辅助结构化）','在报价出来前不做大决策']},{h:'待办',items:['联系 2 家供应商获取报价','咨询 SSV 技术团队是否有内部资源']}],
+     sources:['食物银行技术评估会 · 4/9']}]},
+  {id:'cult',n:'文化与传播',c:'#7C3AED',ic:'文',lead:'陈编辑',mc:5,desc:'以数字技术助力传统文化保护与传承，让文化遗产活起来。',strategy:'s1',
+   kb:{docs:11,fields:89,last:'5天前',meet:6,doc:4,ai:1},
+   goals:[{id:3,t:'品牌影响力提升 2x，媒体覆盖 50 家',s:'yellow',p:42,a:1,krs:[{t:'KR1: 媒体报道覆盖 ≥50 家',p:35,s:'yellow'},{t:'KR2: 社交媒体粉丝增长 2x',p:50,s:'green'}]}],
+   proj:[{n:'年度品牌报告',o:'陈编辑',s:'green',gid:3,pl:'初稿完成，审阅中',u:'2天前',start:'3月',end:'5月',
+     milestones:[{t:'资料收集',s:'done'},{t:'撰写初稿',s:'done'},{t:'审阅修改',s:'active'},{t:'设计排版',s:'todo'}],comments:[]},
+   {n:'SSV 纪录片',o:'王导演',s:'yellow',gid:3,pl:'脚本审批中，拍摄待定',u:'4天前',start:'3月',end:'9月',
+     milestones:[{t:'脚本撰写',s:'done'},{t:'脚本审批',s:'active'},{t:'拍摄制作',s:'todo'},{t:'后期发布',s:'todo'}],comments:[]}],
+   updates:[{who:'陈编辑',av:'陈',avc:'av4',proj:'品牌报告',s:'green',t:'2天前',src:1,pg:'初稿 18,000 字，审阅中。',pn:'本周收集审阅意见。',sup:'需各团队本周五前提供年度亮点。'}],
+   asks:[],skills:[{n:'文案润色',d:'按 SSV 品牌语气优化文案',tr:'/润色文案',au:'陈编辑',u:31,v:'v1.0'}],apps:[],
+   kbItems:[{tp:'doc',tl:'腾讯文档',ti:'品牌规范 v3',tm:'3月20日',ai:[{tg:'decision',tx:'主色深蓝+暖白，避免官僚腔。'}],an:''}],
+   members:[{n:'陈编辑',r:'负责人',c:'av4'},{n:'王导演',r:'制作',c:'av1'}],
+   wiki:[{id:'w5',title:'SSV 品牌规范',tags:['生效中'],updated:'3月20日',srcCount:1,
+     sections:[{h:'视觉规范',items:['主色调：深蓝 + 暖白','辅助色：按业务组织区分']},{h:'语言规范',items:['避免官僚腔，首选主动语态','第一人称叙述为主']}],
+     sources:['品牌规范 v3 · 3/20']}]},
+  {id:'platform',n:'公益平台',c:'#0EA5E9',ic:'台',lead:'李主任',mc:10,desc:'腾讯公益平台，连接善意与需求，让每一份爱心精准抵达。',strategy:'s2',
+   kb:{docs:18,fields:200,last:'3天前',meet:10,doc:6,ai:2},
+   goals:[{id:5,t:'平台用户突破 50 万，月活提升 20%',s:'green',p:62,a:1,krs:[{t:'KR1: 注册用户数 ≥50 万',p:62,s:'green'},{t:'KR2: 平台月活提升 20%',p:55,s:'green'}]},{id:6,t:'完成 AI 智能推荐系统上线',s:'yellow',p:40,krs:[{t:'KR1: AI 推荐命中率 >35%',p:40,s:'yellow'},{t:'KR2: 合作机构入驻 ≥30 家',p:30,s:'yellow'}]}],
+   proj:[{n:'平台功能迭代',o:'李主任',s:'green',gid:5,pl:'v3.2 上线，活跃度 +18%',u:'2天前',start:'1月',end:'12月',
+     milestones:[{t:'v3.0',s:'done'},{t:'v3.2',s:'done'},{t:'v3.3',s:'active'},{t:'v4.0',s:'todo'}],comments:[]},
+   {n:'机构入驻运营',o:'孙运营',s:'yellow',gid:6,pl:'已入驻 12 家，进度滞后',u:'昨天',start:'3月',end:'6月',
+     milestones:[{t:'流程设计',s:'done'},{t:'首批入驻',s:'active'},{t:'规模化推广',s:'todo'}],comments:[]},
+   {n:'数据中台建设',o:'高工',s:'green',gid:5,pl:'数据看板上线',u:'3天前',start:'2月',end:'8月',
+     milestones:[{t:'架构设计',s:'done'},{t:'看板上线',s:'done'},{t:'日报自动化',s:'active'},{t:'全量接入',s:'todo'}],comments:[]}],
+   updates:[{who:'李主任',av:'李',avc:'av1',proj:'功能迭代',s:'green',t:'2天前',src:2,pg:'v3.2 上线，DAU 破 8000。',pn:'v3.3 需求评审。',sup:''},{who:'孙运营',av:'孙',avc:'av3',proj:'机构入驻',s:'yellow',t:'昨天',src:1,pg:'累计 12 家，目标 30 家。流程正在简化。',pn:'简化表单；联系 5 家。',sup:'需产品配合简化流程。'}],
+   asks:[{id:'a4',q:'机构入驻滞后原因？流程问题还是推广问题？',fr:'张总',to:'孙运营',st:'pending',t:'1天前',dl:'明天内',ans:''}],
+   skills:[{n:'入驻审核助手',d:'上传机构资料，AI 预审资质',tr:'/审核入驻',au:'高工',u:34,v:'v1.0'}],apps:[],
+   kbItems:[{tp:'meeting',tl:'腾讯会议',ti:'Q2 平台运营策略会',tm:'4月12日',ai:[{tg:'decision',tx:'入驻流程从 12 步简化到 5 步。'},{tg:'risk',tx:'部分机构对数据共享有顾虑。'}],an:''}],
+   members:[{n:'李主任',r:'负责人',c:'av1'},{n:'孙运营',r:'运营',c:'av3'},{n:'高工',r:'技术',c:'av2'}],
+   wiki:[{id:'w6',title:'机构入驻流程优化',tags:['进行中'],updated:'4月12日',srcCount:1,
+     sections:[{h:'现状问题',items:['原入驻流程 12 步，机构反馈过于复杂','累计入驻 12 家，目标 30 家，进度滞后']},{h:'优化决策',items:['流程从 12 步简化到 5 步，优先推进','部分机构对数据共享条款有顾虑，需法务支持']},{h:'待办',items:['李主任协调产品简化流程','孙运营整理机构顾虑清单']}],
+     sources:['Q2 平台运营策略会 · 4/12']}]},
+];
+const SSK=[{n:'周报生成器',d:'AI 生成 SSV 格式周报',tr:'/周报',au:'SSV 官方',u:189,v:'v2.1',of:1},{n:'会议纪要提炼',d:'提取决策 / 风险 / 待办',tr:'/提炼会议',au:'SSV 官方',u:142,v:'v1.8',of:1},{n:'进展起草助手',d:'自动起草进展初稿',tr:'/起草进展',au:'SSV 官方',u:98,v:'v1.5',of:1},{n:'追问回复建议',d:'AI 草拟追问回复',tr:'/回复追问',au:'SSV 官方',u:67,v:'v1.2',of:1}];
+const PL=[{n:'腾讯会议 MCP',d:'自动接入录制，AI 提炼存入知识库',s:'connected'},{n:'腾讯文档 MCP',d:'实时同步文档变更',s:'connected'},{n:'企业微信集成',d:'在企微中调用 Skills',s:'available'},{n:'GitHub Actions',d:'关联代码仓库',s:'available'}];
+
+let R='boss',selY='ssv',selX='update',selWiki=null,projView='card',detailProj=null;
+const OG=new Set([1,2,3,4,5,6]);
+function render(){rSB();rMN()}
+function sr(r){R=r;selX='update';
+  // 切换角色时跳到合理的默认页面
+  if(r==='boss'){selY='ssv'}
+  else if(r==='pm'){selY='edu'}
+  else{selY='edu'}
+  const nm={boss:['张','张总','总览'],pm:['林','林老师','负责人'],member:['徐','徐老师','成员']};document.getElementById('uav').textContent=nm[r][0];document.getElementById('uname').textContent=nm[r][1];document.getElementById('utag').textContent=nm[r][2];document.querySelectorAll('.ropt').forEach((o,i)=>o.classList.toggle('act',['boss','pm','member'][i]===r));document.getElementById('rdd').classList.remove('open');render()}
+document.addEventListener('click',e=>{if(!document.getElementById('upill').contains(e.target))document.getElementById('rdd').classList.remove('open')});
+function sY(y){selY=y;selX='update';selWiki=null;detailProj=null;render()}
+function sX(x){selX=x;rMN()}
+function openProj(orgId,projName){detailProj={orgId,projName};rMN()}
+// Safe project opener by index
+function openProjIdx(orgId,projIdx){const org=O.find(x=>x.id===orgId);if(org&&org.proj[projIdx]){selY=orgId;detailProj={orgId,projName:org.proj[projIdx].n};rMN()}}
+
+// Sidebar - role-aware
+function rSB(){
+  const sb=document.getElementById('sb');
+  const sc=o=>{const s=o.goals.map(g=>g.s);return s.includes('red')?'var(--red)':s.includes('yellow')?'var(--yellow)':'var(--green)'};
+  const pa=o=>o.asks.filter(a=>a.st==='pending').length;
+  const myOrg=O.find(o=>o.id==='edu'); // 负责人和成员都属于教育实验室
+  const myPending=myOrg?pa(myOrg):0;
+  const tp=O.reduce((s,o)=>s+pa(o),0);
+  const otherOrgs=O.filter(o=>o.id!=='edu');
+
+  if(R==='boss'){
+    // 老板：全局视角
+    sb.innerHTML=`
+    <div class="sb-s">
+      <div class="sb-i ${selY==='inbox'?'act':''}" onclick="sY('inbox')"><span class="sb-ic">⊙</span>收件箱${tp?` <span class="sb-bdg">${tp}</span>`:''}</div>
+    </div>
+    <div class="sb-s"><div class="sb-l">工作空间</div>
+      <div class="sb-i ${selY==='ssv'?'act':''}" onclick="sY('ssv')"><span class="sb-ic">◉</span>SSV 总览</div>
+      <div class="sb-i ${selY==='all-proj'?'act':''}" onclick="sY('all-proj')"><span class="sb-ic">▦</span>项目</div>
+    </div>
+    <div class="sb-s"><div class="sb-l">业务组织</div>
+    ${O.map(o=>`<div class="sb-i ${selY===o.id?'act':''}" onclick="sY('${o.id}')">
+      <div class="od" style="background:${sc(o)}"></div><span>${o.n}</span>
+      ${pa(o)?`<span class="sb-bdg sb-bdg-y">${pa(o)}</span>`:''}
+    </div>`).join('')}</div>
+    <div class="sb-s"><div class="sb-l">工具</div>
+      <div class="sb-i ${selY==='ssv-sk'?'act':''}" onclick="sY('ssv-sk')"><span class="sb-ic">✦</span>Skills 广场</div>
+      <div class="sb-i ${selY==='ssv-pl'?'act':''}" onclick="sY('ssv-pl')"><span class="sb-ic">⊞</span>插件广场</div>
+    </div>
+    <div class="sb-s"><div class="sb-l">管理</div>
+      <div class="sb-i ${selY==='charter'?'act':''}" onclick="sY('charter')"><span class="sb-ic">§</span>宪章宗旨</div>
+      <div class="sb-i ${selY==='settings'?'act':''}" onclick="sY('settings')"><span class="sb-ic">⚙</span>设置</div>
+    </div>`;
+  } else if(R==='pm'){
+    // 负责人：以自己的团队为中心
+    sb.innerHTML=`
+    <div class="sb-s">
+      <div class="sb-i ${selY==='inbox'?'act':''}" onclick="sY('inbox')"><span class="sb-ic">⊙</span>收件箱${myPending?` <span class="sb-bdg">${myPending}</span>`:''}</div>
+    </div>
+    <div class="sb-s"><div class="sb-l">我的团队</div>
+      <div class="sb-i ${selY==='edu'?'act':''}" onclick="sY('edu')">
+        <div class="od" style="background:${sc(myOrg)}"></div><span>${myOrg.n}</span>
+        ${myPending?`<span class="sb-bdg sb-bdg-y">${myPending}</span>`:''}
+      </div>
+    </div>
+    <div class="sb-s"><div class="sb-l">其他组织</div>
+    ${otherOrgs.map(o=>`<div class="sb-i ${selY===o.id?'act':''}" onclick="sY('${o.id}')" style="opacity:.7">
+      <div class="od" style="background:${sc(o)}"></div><span>${o.n}</span>
+      <span style="font-size:9px;color:var(--t3);margin-left:auto">只读</span>
+    </div>`).join('')}</div>
+    <div class="sb-s"><div class="sb-l">工具</div>
+      <div class="sb-i ${selY==='ssv-sk'?'act':''}" onclick="sY('ssv-sk')"><span class="sb-ic">✦</span>Skills 广场</div>
+      <div class="sb-i ${selY==='ssv-pl'?'act':''}" onclick="sY('ssv-pl')"><span class="sb-ic">⊞</span>插件广场</div>
+    </div>
+    <div class="sb-s"><div class="sb-l">管理</div>
+      <div class="sb-i ${selY==='charter'?'act':''}" onclick="sY('charter')"><span class="sb-ic">§</span>宪章宗旨</div>
+    </div>`;
+  } else {
+    // 成员：最精简
+    sb.innerHTML=`
+    <div class="sb-s">
+      <div class="sb-i ${selY==='inbox'?'act':''}" onclick="sY('inbox')"><span class="sb-ic">⊙</span>收件箱</div>
+    </div>
+    <div class="sb-s"><div class="sb-l">我的团队</div>
+      <div class="sb-i ${selY==='edu'?'act':''}" onclick="sY('edu')">
+        <div class="od" style="background:${sc(myOrg)}"></div><span>${myOrg.n}</span>
+      </div>
+    </div>
+    <div class="sb-s"><div class="sb-l">工具</div>
+      <div class="sb-i ${selY==='ssv-sk'?'act':''}" onclick="sY('ssv-sk')"><span class="sb-ic">✦</span>Skills</div>
+    </div>
+    <div class="sb-s"><div class="sb-l">管理</div>
+      <div class="sb-i ${selY==='charter'?'act':''}" onclick="sY('charter')"><span class="sb-ic">§</span>宪章宗旨</div>
+    </div>`;
+  }
+}
+
+// Main
+function rMN(){
+  const m=document.getElementById('mn');
+  // 权限控制
+  if(selY==='ssv'){
+    if(R==='member'){m.innerHTML='<div class="vw"><div class="info">成员暂无 SSV 总览权限。</div></div>';return}
+    m.innerHTML=vSSV();return
+  }
+  if(selY==='inbox'){m.innerHTML=vInbox();return}
+  if(selY==='all-proj'){
+    if(R==='member'){m.innerHTML='<div class="vw"><div class="info">成员暂无全局项目视图权限。</div></div>';return}
+    m.innerHTML=vAllProj();return
+  }
+  if(selY==='ssv-sk'){m.innerHTML=vSSK();return}
+  if(selY==='ssv-pl'){
+    if(R==='member'){m.innerHTML='<div class="vw"><div class="info">插件广场仅对负责人及以上角色开放。</div></div>';return}
+    m.innerHTML=vPL();return
+  }
+  if(selY==='charter'){m.innerHTML=vCH();return}
+  if(selY==='settings'){
+    if(R!=='boss'){m.innerHTML='<div class="vw"><div class="info">仅管理者可修改设置。</div></div>';return}
+    m.innerHTML=vST();return
+  }
+  const o=O.find(x=>x.id===selY);
+  if(!o){m.innerHTML='';return}
+  if(detailProj&&detailProj.orgId===o.id){
+    const proj=o.proj.find(p=>p.n===detailProj.projName);
+    if(proj){m.innerHTML=vProjDetail(o,proj);return}
+  }
+  // 负责人看其他组织时加只读提示
+  m.innerHTML=vOrg(o);
+}
+
+// SSV Overview
+function vSSV(){
+  const allProj=O.flatMap(o=>o.proj);const allSk=O.flatMap(o=>o.skills);const allApps=O.flatMap(o=>o.apps);const allKb=O.reduce((s,o)=>s+o.kb.docs,0);
+  const pa=O.flatMap(o=>o.asks).filter(a=>a.st==='pending');
+  return `<div class="vw">
+    <div style="font-size:11px;color:var(--t3);margin-bottom:2px">SSV Nexus</div>
+    <div class="ph" style="display:flex;align-items:center"><div style="flex:1"><div class="ph-t">SSV 总览</div><div class="ph-m">SSV 社会价值事业群全局概览 · 决策枢纽 · 信息枢纽 · 工具枢纽</div></div>
+    ${R==='boss'?`<button class="btn btn-p" onclick="om('m-notify')">发布通知</button>`:''}</div>
+
+    <!-- 战略方向 -->
+    <div style="background:var(--white);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:8px;padding:14px 16px;margin-bottom:14px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <div style="font-size:14px;font-weight:700">${SSV_STRATEGY.year} 战略方向</div>
+        <div style="font-size:10px;color:var(--t3)">${SSV_STRATEGY.author} · 更新于 ${SSV_STRATEGY.updated}</div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+        ${SSV_STRATEGY.directions.map((d,i)=>`<div style="background:var(--bg);border-radius:6px;padding:10px 12px">
+          <div style="font-size:12px;font-weight:700;margin-bottom:3px">${i+1}. ${d.title}</div>
+          <div style="font-size:11px;color:var(--t2);line-height:1.45">${d.desc}</div>
+        </div>`).join('')}
+      </div>
+      <div style="font-size:10px;color:var(--t3);margin-top:8px">↓ 以下各团队的目标和项目均服务于上述方向</div>
+    </div>
+
+    <!-- 组织全景 -->
+    <div style="background:var(--white);border:1px solid var(--border);border-radius:10px;padding:16px 20px;margin-bottom:16px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:4px">SSV Nexus · 组织全景</div>
+      <div style="font-size:12px;color:var(--t2);margin-bottom:14px">SSV 的枢纽系统，对齐团队目标、追踪重要进展、连接效率工具。推动 SSV 向 AI Native 组织转型。</div>
+      <div class="mrow" style="margin-bottom:0">
+        <div class="mc"><div class="mc-v" style="color:var(--accent)">${O.length}</div><div class="mc-l">业务团队</div></div>
+        <div class="mc"><div class="mc-v" style="color:var(--accent)">${allProj.length}</div><div class="mc-l">进行中项目</div></div>
+        <div class="mc"><div class="mc-v" style="color:var(--accent)">${allSk.length+SSK.length}</div><div class="mc-l">Skills</div></div>
+        <div class="mc"><div class="mc-v" style="color:var(--accent)">${allApps.length}</div><div class="mc-l">应用</div></div>
+        <div class="mc"><div class="mc-v" style="color:var(--accent)">${allKb}</div><div class="mc-l">知识库</div></div>
+      </div>
+    </div>
+
+    <!-- 团队卡片网格 -->
+    <div class="st">各团队概览</div>
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px">
+    ${O.map(o=>{
+      const op=o.asks.filter(a=>a.st==='pending').length;
+      const lastUpdate=o.updates.length?o.updates[0].t:o.kb.last;
+      return `<div class="oc" onclick="sY('${o.id}')">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+          <div style="width:28px;height:28px;border-radius:7px;background:${o.c};display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;flex-shrink:0">${o.ic}</div>
+          <div style="font-size:14px;font-weight:700">${o.n}</div>
+          ${op?`<span class="bdg by" style="margin-left:auto">${op} 待回复</span>`:''}
+        </div>
+        <div style="font-size:12px;color:var(--t2);line-height:1.5;margin-bottom:10px">${o.desc||''}</div>
+        <div style="display:flex;gap:12px;font-size:11px;color:var(--t3)">
+          <span>${o.proj.length} 项目</span>
+          <span>${o.skills.length} Skills</span>
+          <span>更新 ${lastUpdate}</span>
+        </div>
+      </div>`;
+    }).join('')}
+    </div>
+
+  </div>`;
+}
+
+// Inbox
+function vInbox(){
+  const recentUpdates=O.flatMap(o=>o.updates.map(p=>({...p,org:o.n,orgC:o.c,orgIc:o.ic})));
+  // Collect discussion mentions (simulated)
+  const mentions=[];
+  O.forEach(o=>o.proj.forEach(p=>(p.comments||[]).forEach(c=>{
+    if(c.txt.includes('张总')||c.txt.includes('?')||c.txt.includes('？')) mentions.push({org:o.n,orgC:o.c,orgIc:o.ic,proj:p.n,orgId:o.id,...c});
+  })));
+  // Agent reminders
+  const agentItems=[];
+  O.forEach(o=>o.proj.forEach(p=>{
+    const days=p.u==='6天前'?6:p.u==='5天前'?5:p.u==='4天前'?4:0;
+    if(days>=5) agentItems.push({org:o.n,orgC:o.c,orgIc:o.ic,proj:p.n,owner:p.o,orgId:o.id,msg:`${p.n}距上次更新已 ${days} 天`});
+    if(p.s==='red') agentItems.push({org:o.n,orgC:o.c,orgIc:o.ic,proj:p.n,owner:p.o,orgId:o.id,msg:`${p.n}进度受阻，可能需要资源协调`});
+  }));
+  const total=mentions.length+recentUpdates.length+agentItems.length;
+  return `<div class="vw">
+    <div class="ph"><div class="ph-t">收件箱</div><div class="ph-m">需要你关注的事项 · ${total} 条</div></div>
+
+    ${mentions.length?`<div class="st" style="color:var(--yellow)">讨论中提到你 · ${mentions.length}</div>
+    ${mentions.map(m=>{const org=O.find(x=>x.id===m.orgId);const pidx=org?org.proj.findIndex(p=>p.n===m.proj):-1;return `<div class="arow" style="border-left:3px solid var(--yellow);cursor:pointer" onclick="selY='${m.orgId}';openProjIdx('${m.orgId}',${pidx})">
+      <div style="width:18px;height:18px;border-radius:4px;background:${m.orgC};display:flex;align-items:center;justify-content:center;color:#fff;font-size:7px;font-weight:700;flex-shrink:0">${m.orgIc}</div>
+      <div class="arow-q"><strong>${m.who}</strong> 在 ${m.proj} 中：${m.txt.slice(0,40)}${m.txt.length>40?'…':''}</div>
+      <span style="font-size:10px;color:var(--t3)">${m.t}</span>
+    </div>`}).join('')}
+    <div class="dv"></div>`:''}
+
+    ${agentItems.length?`<div class="st" style="color:var(--accent)">AI 提醒 · ${agentItems.length}</div>
+    ${agentItems.map(a=>{const org=O.find(x=>x.id===a.orgId);const pidx=org?org.proj.findIndex(p=>p.n===a.proj):-1;return `<div class="arow" style="border-left:3px solid var(--accent);cursor:pointer" onclick="selY='${a.orgId}';openProjIdx('${a.orgId}',${pidx})">
+      <div style="width:18px;height:18px;border-radius:4px;background:${a.orgC};display:flex;align-items:center;justify-content:center;color:#fff;font-size:7px;font-weight:700;flex-shrink:0">${a.orgIc}</div>
+      <div class="arow-q">${a.msg}</div>
+      <span style="font-size:10px;color:var(--t3)">${a.owner}</span>
+    </div>`}).join('')}
+    <div class="dv"></div>`:''}
+
+    ${recentUpdates.length?`<div class="st">最新进展 · ${recentUpdates.length}</div>
+    ${recentUpdates.map(p=>`<div class="arow" onclick="toast('查看进展详情')">
+      <div style="width:18px;height:18px;border-radius:4px;background:${p.orgC};display:flex;align-items:center;justify-content:center;color:#fff;font-size:7px;font-weight:700;flex-shrink:0">${p.orgIc}</div>
+      <div class="arow-q"><strong>${p.who}</strong> · ${p.proj} — ${p.pg.slice(0,50)}${p.pg.length>50?'…':''}</div>
+      <span class="bdg ${p.s==='green'?'bg':p.s==='yellow'?'by':'br'}">${p.s==='green'?'顺利':p.s==='yellow'?'风险':'受阻'}</span>
+      <span style="font-size:10px;color:var(--t3)">${p.t}</span>
+    </div>`).join('')}`:''}
+
+    ${!total?'<div class="empty">暂无待处理事项</div>':''}
+  </div>`;
+}
+
+// My asks
+function vMyAsks(){
+  const all=O.flatMap(o=>o.asks);
+  return `<div class="vw"><div class="ph"><div class="ph-t">我的追问</div><div class="ph-m">我发出的所有追问</div></div>
+  ${all.length?all.map(a=>`<div class="arow ${a.st==='pending'?'pd':''}" onclick="showAsk('${a.id}')"><div class="arow-q">${a.q}</div><span style="font-size:10px;color:var(--t3)">→${a.to}</span><span class="bdg ${a.st==='pending'?'by':'bg'}">${a.st==='pending'?'待回复':'已解答'}</span></div>`).join(''):'<div class="empty">暂无追问</div>'}
+  </div>`;
+}
+
+// All projects
+function vAllProj(){
+  const all=O.flatMap(o=>o.proj.map((p,pi)=>({...p,org:o.n,orgC:o.c,orgIc:o.ic,orgId:o.id,pidx:pi})));
+  const sc={green:'var(--green)',yellow:'var(--yellow)',red:'var(--red)'};
+  const sl={green:'正常',yellow:'风险',red:'阻塞'};
+  const bc={green:'bg',yellow:'by',red:'br'};
+  if(!all.length) return `<div class="vw">
+    <div class="ph"><div class="ph-t">项目</div><div class="ph-m">项目是较大的工作单元，有明确的结果。它们可以跨多个团队共享，包含问题和可选文档。</div></div>
+    <div style="text-align:center;padding:60px 20px">
+      <div style="font-size:40px;margin-bottom:12px;opacity:.3">▦</div>
+      <div style="font-size:16px;font-weight:700;margin-bottom:4px">Projects 项目</div>
+      <div style="font-size:13px;color:var(--t2);max-width:400px;margin:0 auto;line-height:1.6;margin-bottom:16px">项目是较大的工作单元，有明确的结果，比如你想发布的新功能。它们可以跨多个团队共享，包含问题和可选文档。</div>
+      <button class="btn btn-p" onclick="om('m-new-proj')">创建新项目</button>
+      <button class="btn btn-g" style="margin-left:6px" onclick="toast('查看文档')">文献资料</button>
+    </div></div>`;
+  return `<div class="vw">
+    <div class="ph" style="display:flex;align-items:center">
+      <div style="flex:1"><div class="ph-t">项目</div><div class="ph-m">所有进行中项目 · ${all.length} 个</div></div>
+      <button class="btn btn-p" onclick="om('m-new-proj')">创建新项目</button>
+    </div>
+    <div class="xtabs" style="margin-bottom:14px">
+      <div class="xt ${projView==='card'?'act':''}" onclick="projView='card';rMN()">卡片</div>
+      <div class="xt ${projView==='list'?'act':''}" onclick="projView='list';rMN()">列表</div>
+      <div class="xt ${projView==='timeline'?'act':''}" onclick="projView='timeline';rMN()">时间线</div>
+    </div>
+    ${projView==='card'?`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+    ${all.map(p=>`<div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:12px;cursor:pointer;transition:.1s" onmouseover="this.style.borderColor='#D0D0D6'" onmouseout="this.style.borderColor='var(--border)'" onclick="selY='${p.orgId}';openProjIdx('${p.orgId}',${p.pidx})">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">
+        <div style="font-size:13px;font-weight:600;flex:1">${p.n}</div>
+        <span class="bdg ${bc[p.s]}">${sl[p.s]}</span>
+      </div>
+      <div style="font-size:11px;color:var(--t2);line-height:1.45;margin-bottom:8px">${p.pl}</div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--t3)">
+        <span style="display:flex;align-items:center;gap:3px"><span style="width:12px;height:12px;border-radius:3px;background:${p.orgC};display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:7px;font-weight:700">${p.orgIc}</span> ${p.org}</span>
+        <span>${p.o} · ${p.u}</span>
+      </div>
+    </div>`).join('')}
+    </div>`:projView==='list'?`<div style="background:var(--white);border:1px solid var(--border);border-radius:8px;overflow:hidden">
+    <div style="display:flex;padding:6px 14px;font-size:10px;font-weight:600;color:var(--t3);border-bottom:1px solid var(--border);text-transform:uppercase;letter-spacing:.04em">
+      <span style="flex:1">项目</span><span style="width:60px">团队</span><span style="width:50px">负责人</span><span style="width:50px">状态</span><span style="width:50px;text-align:right">更新</span>
+    </div>
+    ${all.map(p=>`<div style="display:flex;align-items:center;padding:8px 14px;font-size:12px;border-bottom:1px solid var(--border-lt);cursor:pointer;transition:.08s" onmouseover="this.style.background='#FAFAFA'" onmouseout="this.style.background=''" onclick="selY='${p.orgId}';openProjIdx('${p.orgId}',${p.pidx})">
+      <div style="display:flex;align-items:center;gap:6px;flex:1"><div class="od" style="background:${sc[p.s]}"></div><span style="font-weight:500">${p.n}</span></div>
+      <span style="width:60px;font-size:11px;color:var(--t3)">${p.org}</span>
+      <span style="width:50px;font-size:11px;color:var(--t2)">${p.o}</span>
+      <span style="width:50px"><span class="bdg ${bc[p.s]}">${sl[p.s]}</span></span>
+      <span style="width:50px;text-align:right;font-size:10px;color:var(--t3)">${p.u}</span>
+    </div>`).join('')}
+    </div>`:`
+    <!-- Timeline view - Linear Roadmap style -->
+    <div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:20px;overflow-x:auto;min-width:700px">
+      <div style="position:relative">
+        <!-- Month grid -->
+        <div style="display:flex;position:relative;margin-bottom:8px">${['1月','2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月'].map((m,i)=>`<div style="flex:1;min-width:50px;font-size:10px;color:${i===3?'var(--red)':'var(--t3)'};font-weight:${i===3?'700':'400'};border-left:1px ${i===3?'solid var(--red)':'dashed var(--border-lt)'};padding-left:4px">${m}</div>`).join('')}</div>
+        <!-- Vertical grid lines extend behind bars -->
+        <div style="position:absolute;top:28px;bottom:0;left:0;right:0;display:flex;pointer-events:none">${Array(12).fill(0).map((_,i)=>`<div style="flex:1;min-width:50px;border-left:1px ${i===3?'solid var(--red)':'dashed var(--border-lt)'};opacity:${i===3?'.3':'.5'}"></div>`).join('')}</div>
+        <!-- Project rows -->
+        ${all.map(p=>{
+          const mo={'1月':0,'2月':1,'3月':2,'4月':3,'5月':4,'6月':5,'7月':6,'8月':7,'9月':8,'10月':9,'11月':10,'12月':11};
+          const si=mo[p.start]!==undefined?mo[p.start]:0;const ei=mo[p.end]!==undefined?mo[p.end]:11;
+          const lp=(si/12*100);const wp=((ei-si+1)/12*100);
+          const c=sc[p.s];const ms=p.milestones||[];
+          return `<div style="position:relative;height:54px;margin-bottom:2px;cursor:pointer" onclick="selY='${p.orgId}';openProjIdx('${p.orgId}',${p.pidx})">
+            <div style="position:absolute;left:${lp}%;top:0;display:flex;align-items:center;gap:5px;z-index:1">
+              <span style="font-size:11px;font-weight:600;white-space:nowrap">${p.n}</span>
+              <div style="width:16px;height:16px;border-radius:50%;background:${p.orgC};display:flex;align-items:center;justify-content:center;color:#fff;font-size:7px;font-weight:700">${p.orgIc}</div>
+              <span class="bdg ${bc[p.s]}" style="font-size:8px;padding:0 4px">${sl[p.s]}</span>
+            </div>
+            <div style="position:absolute;left:${lp}%;width:${wp}%;top:22px;height:20px;background:${c}15;border:1px solid ${c}30;border-radius:4px;z-index:1">
+              ${ms.map((m,mi)=>{const mPct=ms.length>1?(mi/(ms.length-1)*92+4):50;const mc=m.s==='done'?'var(--green)':m.s==='active'?c:'#CCC';return `<div style="position:absolute;left:${mPct}%;top:50%;transform:translate(-50%,-50%) rotate(45deg);width:7px;height:7px;background:${mc};border:1.5px solid var(--white);z-index:2" title="${m.t}"></div><div style="position:absolute;left:${mPct}%;top:24px;transform:translateX(-50%);font-size:7px;color:${mc};white-space:nowrap">${m.t}</div>`}).join('')}
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`}
+  </div>`;
+}
+
+// Project detail view
+function vProjDetail(org,p){
+  const sc={green:'var(--green)',yellow:'var(--yellow)',red:'var(--red)'};
+  const sl={green:'正常',yellow:'风险',red:'阻塞'};
+  const bc={green:'bg',yellow:'by',red:'br'};
+  const ms=p.milestones||[];const cmt=p.comments||[];const tasks=p.tasks||[];
+  const ce=(R==='pm'&&org.id==='edu')||R==='boss';
+  const projUpdates=org.updates.filter(u=>u.proj===p.n||u.proj.includes(p.n.slice(0,4)));
+  const goal=org.goals.find(g=>g.id===p.gid);
+  const doneTasks=tasks.filter(t=>t.done).length;
+
+  return `<div class="vw">
+    <div style="font-size:12px;color:var(--accent);cursor:pointer;margin-bottom:8px" onclick="detailProj=null;rMN()">← 返回 ${org.n}</div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+      <div style="flex:1">
+        <div style="font-size:18px;font-weight:700;margin-bottom:3px">${p.n}</div>
+        <div style="font-size:12px;color:var(--t2);display:flex;gap:8px;flex-wrap:wrap">
+          <span class="bdg ${bc[p.s]}">${sl[p.s]}</span>
+          <span>负责人：${p.o}</span>
+          ${p.start?`<span>${p.start} → ${p.end}</span>`:''}
+          ${goal?`<span>目标：${goal.t.slice(0,15)}…</span>`:''}
+        </div>
+      </div>
+      ${ce?`<button class="btn btn-p" onclick="om('m-update')">发布进展</button>`:''}
+    </div>
+
+    <!-- 里程碑 -->
+    ${ms.length?`<div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:12px">
+      <div style="font-size:12px;font-weight:600;margin-bottom:10px">里程碑</div>
+      <div style="display:flex;align-items:center;gap:0;margin-bottom:6px">${ms.map((m,i)=>{const c=m.s==='done'?'var(--green)':m.s==='active'?'var(--accent)':'var(--border)';return `<div style="display:flex;align-items:center;flex:1"><div style="width:10px;height:10px;border-radius:50%;background:${c};flex-shrink:0;border:2px solid var(--white)"></div>${i<ms.length-1?`<div style="flex:1;height:2px;background:${m.s==='done'?'var(--green)':'var(--border)'}"></div>`:''}</div>`}).join('')}</div>
+      <div style="display:flex">${ms.map(m=>`<div style="flex:1;font-size:10px;color:${m.s==='active'?'var(--accent)':m.s==='done'?'var(--green)':'var(--t3)'};font-weight:${m.s==='active'?'600':'400'}">${m.s==='done'?'✓ ':''}${m.t}</div>`).join('')}</div>
+    </div>`:''}
+
+    <!-- 任务 -->
+    ${tasks.length?`<div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:12px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <span style="font-size:12px;font-weight:600">任务 <span style="font-weight:400;color:var(--t3)">${doneTasks}/${tasks.length} 已完成</span></span>
+        ${ce?`<button class="btn btn-g" style="font-size:10px;padding:3px 8px" onclick="toast('添加任务')">+ 任务</button>`:''}
+      </div>
+      ${tasks.map(t=>`<div class="ti ${t.done?'dn':''}" onclick="this.classList.toggle('dn')" style="display:flex;align-items:center;gap:8px">
+        <div class="ck">${t.done?'✓':''}</div>
+        <span style="flex:1">${t.t}</span>
+        <span style="font-size:10px;color:var(--t3)">${t.assignee}</span>
+      </div>`).join('')}
+    </div>`:''}
+
+    <!-- 进展历史 -->
+    <div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:12px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+        <span style="font-size:12px;font-weight:600">进展历史</span>
+        ${ce?`<button class="btn btn-p" style="font-size:10px;padding:3px 8px" onclick="om('m-update')">发布进展</button>`:''}
+      </div>
+      ${projUpdates.length?`<div class="ptl" style="margin-bottom:0">${projUpdates.map(u=>plsI(u)).join('')}</div>`
+      :`<div style="font-size:12px;color:var(--t3);padding:12px 0;text-align:center">暂无进展记录</div>`}
+    </div>
+
+    <!-- 讨论 -->
+    <div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:12px">
+      <div style="font-size:12px;font-weight:600;margin-bottom:10px">讨论 <span style="font-weight:400;color:var(--t3)">${cmt.length} 条</span></div>
+      ${cmt.length?cmt.map(c=>`<div style="display:flex;gap:8px;margin-bottom:8px;font-size:12px">
+        <div class="av av1" style="width:22px;height:22px;font-size:9px">${c.who[0]}</div>
+        <div style="flex:1"><div><strong>${c.who}</strong> <span style="color:var(--t3);font-size:10px">${c.t}</span></div><div style="color:var(--t2);margin-top:2px">${c.txt}</div></div>
+      </div>`).join(''):'<div style="font-size:12px;color:var(--t3);text-align:center;padding:8px 0">暂无讨论</div>'}
+      <div style="display:flex;gap:4px;margin-top:8px;padding-top:8px;border-top:1px solid var(--border-lt)">
+        <input style="flex:1;border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:12px;font-family:inherit;outline:none" placeholder="发一条讨论…">
+        <button class="btn btn-p" style="font-size:10px" onclick="toast('已发送')">发送</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+// Org view
+function vOrg(o){
+  const isMyOrg=o.id==='edu'; // 负责人和成员都属于教育实验室
+  const ce=(R!=='member'&&isMyOrg)||R==='boss'; // can edit: 老板看所有，负责人看自己的
+  const canPost=isMyOrg||R==='boss'; // 本团队的人都能发进展
+  const readOnlyOrg=(R!=='boss'&&!isMyOrg);
+  return `<div class="vw">
+    ${readOnlyOrg?`<div class="info">你正在以只读模式查看 ${o.n}。仅能查看公开的目标和进展。</div>`:''}
+    <div class="ph" style="display:flex;align-items:center;gap:10px">
+      <div style="width:32px;height:32px;border-radius:8px;background:${o.c};display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;font-weight:700">${o.ic}</div>
+      <div style="flex:1"><div class="ph-t">${o.n}</div><div class="ph-m"><span>${o.lead}</span><span>·</span><span>${o.mc} 人</span><span>·</span><span>${o.kb.docs} 份文档</span></div></div>
+      ${canPost?`<button class="btn btn-p" onclick="om('m-update')">发布进展</button>`:''}
+    </div>
+    <div class="xtabs">
+      <div class="xt ${selX==='update'?'act':''}" onclick="sX('update')">动态</div>
+      ${readOnlyOrg?'':`<div class="xt ${selX==='kb'?'act':''}" onclick="sX('kb')">知识库</div>`}
+      <div class="xt ${selX==='skills'?'act':''}" onclick="sX('skills')">Skills</div>
+      ${readOnlyOrg?'':`<div class="xt ${selX==='apps'?'act':''}" onclick="sX('apps')">应用</div>`}
+      <div class="xt ${selX==='team'?'act':''}" onclick="sX('team')">团队</div>
+    </div>
+    ${selX==='update'?xUpdate(o,ce):selX==='kb'?xKB(o,ce):selX==='skills'?xSkills(o,ce):selX==='apps'?xApps(o,ce):xTeam(o)}
+  </div>`;
+}
+
+function xUpdate(o,ce){
+  const sc={green:'var(--green)',yellow:'var(--yellow)',red:'var(--red)'};const sl={green:'正常',yellow:'风险',red:'阻塞'};const bc={green:'bg',yellow:'by',red:'br'};
+  const pa=o.asks.filter(a=>a.st==='pending');
+  const br={edu:'整体稳健。培训满意度 92%，学校合作超目标。<strong>K12 内容 AI 化质量需关注</strong>。',inno:'<strong>食物银行技术阻塞</strong>，需决策。青少年营正常。',cult:'品牌报告初稿完成。<strong>纪录片脚本审批延误</strong>。',platform:'平台功能迭代顺利。<strong>机构入驻进度滞后</strong>，需关注。'};
+
+  if(R==='member') return `<div class="info">你正在查看 ${o.n} 的整体进展。</div><div class="st">团队目标</div>${o.goals.map(g=>goalOKR(g,sc)).join('')}<div class="dv"></div><div class="st">最新进展</div><div class="ptl">${o.updates.map(p=>plsI(p)).join('')}</div>`;
+
+  return `
+    <div class="aib"><div class="aib-label" style="display:flex;align-items:center;justify-content:space-between">AI 简报<span style="font-weight:400;font-size:10px;color:var(--t3);letter-spacing:0">3 分钟前分析 · 基于 ${o.kb.meet} 次会议、${o.kb.doc} 份文档</span></div><div class="aib-txt">${br[o.id]||''}</div></div>
+
+    <!-- 团队目标 OKR -->
+    ${o.strategy?`<div style="font-size:11px;color:var(--accent);background:var(--accent-lt);border-radius:5px;padding:5px 10px;margin-bottom:10px;display:inline-block">服务于：${SSV_STRATEGY.directions.find(d=>d.id===o.strategy)?.title||''}</div>`:''}
+    <div class="st" style="justify-content:space-between"><span>团队目标</span><span style="font-size:11px;color:var(--t3);font-weight:400;text-transform:none">负责人：${o.lead} · 更新于 ${o.kb.last}</span></div>
+    ${o.goals.map(g=>goalOKR(g,sc)).join('')}
+
+    <!-- 支撑项目 -->
+    <div class="dv"></div>
+    <div class="st" style="justify-content:space-between"><span>支撑项目</span><span style="font-size:11px;color:var(--accent);font-weight:400;text-transform:none;cursor:pointer" onclick="sY('all-proj')">共 ${o.proj.length} 个进行中项目</span></div>
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px">
+    ${o.proj.map((p,pi)=>{
+      const days=p.u==='6天前'?6:p.u==='4天前'?4:p.u==='3天前'?3:0;
+      const agentHint=days>=5?`距上次更新已 ${days} 天`:p.s==='red'?'进度受阻，可能需要支持':'';
+      const ms=p.milestones||[];const cmt=p.comments||[];
+      const projId=p.n.replace(/\s/g,'');
+      return `<div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:12px;cursor:pointer;transition:.1s" onmouseover="this.style.borderColor='#D0D0D6'" onmouseout="this.style.borderColor='var(--border)'" onclick="openProjIdx('${o.id}',${pi})">
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">
+        <div style="font-size:13px;font-weight:600;flex:1">${p.n}</div>
+        <span class="bdg ${bc[p.s]}">${sl[p.s]}</span>
+      </div>
+      <div style="font-size:11px;color:var(--t2);line-height:1.45;margin-bottom:8px">${p.pl}</div>
+      ${ms.length?`<div style="display:flex;align-items:center;gap:0;margin-bottom:4px">${ms.map((m,i)=>{const clr=m.s==='done'?'var(--green)':m.s==='active'?'var(--accent)':'var(--border)';return `<div style="display:flex;align-items:center;flex:1"><div style="width:7px;height:7px;border-radius:50%;background:${clr};flex-shrink:0"></div>${i<ms.length-1?`<div style="flex:1;height:1.5px;background:${m.s==='done'?'var(--green)':'var(--border)'}"></div>`:''}</div>`}).join('')}</div><div style="display:flex;margin-bottom:8px">${ms.map(m=>`<div style="flex:1;font-size:9px;color:${m.s==='active'?'var(--accent)':m.s==='done'?'var(--green)':'var(--t3)'};font-weight:${m.s==='active'?'600':'400'}">${m.s==='done'?'✓ ':''}${m.t}</div>`).join('')}</div>`:''} 
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--t3)">
+        <span>${p.o}${p.start?' · '+p.start+'–'+p.end:''}</span>
+        <span>${cmt.length?`<span style="color:var(--accent);cursor:pointer" onclick="event.stopPropagation();var el=document.getElementById('disc-${projId}');el.style.display=el.style.display==='none'?'block':'none'">${cmt.length} 讨论</span> · `:''}${p.u}</span>
+      </div>
+      ${agentHint?`<div style="font-size:10px;color:var(--accent);background:var(--accent-lt);border-radius:4px;padding:3px 8px;margin-top:6px">AI · ${agentHint}</div>`:''}
+      ${cmt.length?`<div id="disc-${projId}" style="display:none;margin-top:8px;padding-top:8px;border-top:1px solid var(--border-lt)">
+        ${cmt.map(c=>`<div style="display:flex;gap:6px;margin-bottom:6px;font-size:11px">
+          <strong style="color:var(--t1);flex-shrink:0">${c.who}</strong>
+          <span style="color:var(--t2);flex:1">${c.txt}</span>
+          <span style="color:var(--t3);flex-shrink:0;font-size:10px">${c.t}</span>
+        </div>`).join('')}
+        <div style="display:flex;gap:4px;margin-top:4px">
+          <input style="flex:1;border:1px solid var(--border);border-radius:5px;padding:4px 8px;font-size:11px;font-family:inherit;outline:none" placeholder="回复…" onclick="event.stopPropagation()">
+          <button class="btn btn-p" style="font-size:10px;padding:4px 8px" onclick="event.stopPropagation();toast('回复已发送')">发送</button>
+        </div>
+      </div>`:''}
+    </div>`}).join('')}
+    </div>
+
+    <!-- 进展 -->
+    <div class="dv"></div>
+    <div class="st" style="justify-content:space-between"><span>最新进展</span><span style="font-size:10px;color:var(--t3);font-weight:400;text-transform:none;letter-spacing:0">各项目负责人的周度更新，AI 从会议和文档中辅助提炼</span></div>
+    <div class="ptl">${o.updates.map(p=>plsI(p)).join('')}</div>
+
+    `;
+}
+
+function goalOKR(g,sc){
+  const isAnnual=g.a;
+  const krs=g.krs||[];
+  const note=g.note||'';
+  const canNote=(R==='boss'||R==='pm');
+  return `<div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-bottom:8px">
+    <div style="margin-bottom:8px"><span style="font-size:10px;font-weight:600;color:${isAnnual?'var(--accent)':'var(--green)'};background:${isAnnual?'var(--accent-lt)':'var(--green-bg)'};padding:2px 8px;border-radius:4px">${isAnnual?'2026 年度目标':'2026 Q2 季度目标'}</span></div>
+    <div style="font-size:15px;font-weight:700;margin-bottom:12px;line-height:1.4">${g.t}</div>
+    ${krs.map(kr=>`<div style="display:flex;align-items:center;gap:10px;padding:5px 0;border-bottom:1px solid var(--border-lt)">
+      <div style="flex:1;font-size:12px;color:var(--t2)">${kr.t}</div>
+      <div style="width:80px;height:3px;background:var(--border);border-radius:2px;overflow:hidden"><div style="height:100%;border-radius:2px;background:${sc[kr.s]};width:${kr.p}%"></div></div>
+      <div style="font-size:12px;font-weight:700;color:${sc[kr.s]};width:32px;text-align:right">${kr.p}%</div>
+    </div>`).join('')}
+    ${note||canNote?`<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border-lt)">
+      <div style="font-size:10px;font-weight:600;color:var(--t3);margin-bottom:4px">管理层批注</div>
+      ${note?`<div style="font-size:12px;color:var(--accent);background:var(--accent-lt);border-radius:5px;padding:8px 10px;line-height:1.5">${note}<div style="font-size:10px;color:var(--t3);margin-top:4px">张总 · ${g.noteDate||''}</div></div>`:''}
+      ${canNote&&!note?`<div style="display:flex;gap:4px"><input style="flex:1;border:1px solid var(--border);border-radius:5px;padding:5px 8px;font-size:11px;font-family:inherit;outline:none;color:var(--t2)" placeholder="添加方向性说明或批注…" onclick="event.stopPropagation()"><button class="btn btn-p" style="font-size:10px;padding:4px 8px" onclick="event.stopPropagation();toast('批注已保存')">保存</button></div>`:''}
+    </div>`:''}
+  </div>`;
+}
+
+function plsI(p){const sc={green:'var(--green)',yellow:'var(--yellow)',red:'var(--red)'};return `<div class="pti" onclick="this.classList.toggle('exp')"><div class="pti-d" style="background:${sc[p.s]}"></div><div class="pti-h"><div class="pti-w">${p.who} · ${p.proj}</div><span class="bdg ${p.s==='green'?'bg':p.s==='yellow'?'by':'br'}">${p.s==='green'?'顺利':p.s==='yellow'?'有风险':'受阻'}</span><span style="font-size:10px;color:var(--t3)">${p.t}</span></div><div class="pti-b">${p.pg}</div><div class="pti-x"><div style="font-size:10px;font-weight:600;color:var(--t3);margin-bottom:2px">下周计划</div><div style="margin-bottom:4px">${p.pn}</div>${p.sup?`<div style="background:var(--yellow-bg);border-radius:4px;padding:6px 8px;font-size:11px"><span style="font-weight:600;color:var(--yellow)">需要支持</span> ${p.sup}</div>`:''}</div></div>`}
+
+function xKB(o,ce){
+  const wiki=o.wiki||[];
+  const sources=o.kbItems||[];
+  // Auto-select first wiki if none selected
+  const activeWiki=selWiki?wiki.find(w=>w.id===selWiki):wiki[0];
+  const showSource=selWiki==='__sources__';
+  const tc={decision:'at-d',risk:'at-r',followup:'at-f'};const tl={decision:'决策',risk:'风险',followup:'待跟进'};
+
+  return `
+  <div style="display:flex;gap:6px;margin-bottom:10px">
+    <input style="flex:1;border:1px solid var(--border);border-radius:6px;padding:6px 10px;font-size:12px;outline:none;font-family:inherit" placeholder="搜索或提问知识库…" onclick="om('m-kb-q')" readonly>
+    ${ce?`<button class="btn btn-p" onclick="om('m-upload')">上传</button>`:''}
+  </div>
+  <div class="kb-wrap">
+    <!-- Left nav -->
+    <div class="kb-nav">
+      <div class="kb-nav-s">
+        <div class="kb-nav-label">Wiki 条目</div>
+        ${wiki.map(w=>`<div class="kb-nav-item ${(activeWiki&&activeWiki.id===w.id&&!showSource)?'act':''}" onclick="selWiki='${w.id}';rMN()">
+          <span style="flex:1">${w.title}</span>
+          ${w.tags[0]?`<span class="kb-nav-tag">${w.tags[0]}</span>`:''}
+        </div>`).join('')}
+      </div>
+      <div class="kb-nav-s">
+        <div class="kb-nav-label">原始来源</div>
+        <div class="kb-nav-item ${showSource?'act':''}" onclick="selWiki='__sources__';rMN()">
+          <span>腾讯会议</span><span class="kb-nav-count">${o.kb.meet}</span>
+        </div>
+        <div class="kb-nav-item" onclick="selWiki='__sources__';rMN()">
+          <span>腾讯文档</span><span class="kb-nav-count">${o.kb.doc}</span>
+        </div>
+        ${o.kb.ai?`<div class="kb-nav-item" onclick="selWiki='__sources__';rMN()">
+          <span>AI 对话</span><span class="kb-nav-count">${o.kb.ai}</span>
+        </div>`:''}
+      </div>
+      <div style="padding:8px;font-size:10px;color:var(--t3);border-top:1px solid var(--border);margin-top:4px">
+        ${o.kb.docs} 份文档 · ${o.kb.fields} 个字段
+      </div>
+    </div>
+    <!-- Right content -->
+    <div class="kb-content">
+      ${showSource?xKBSources(sources,ce,tc,tl):(activeWiki?xKBWiki(activeWiki,ce):'<div class="empty">选择一个 Wiki 条目查看</div>')}
+    </div>
+  </div>`;
+}
+
+function xKBWiki(w,ce){
+  return `
+    <div class="kb-title">${w.title}</div>
+    <div class="kb-meta">
+      ${w.tags.map(t=>`<span class="kb-nav-tag">${t}</span>`).join('')}
+      <span>更新于 ${w.updated}</span>
+      <span>引用 ${w.srcCount} 个来源</span>
+    </div>
+    ${w.sections.map(s=>`<div class="kb-section">
+      <div class="kb-section-h">${s.h}</div>
+      ${s.items.map(it=>`<div class="kb-section-item">${it}</div>`).join('')}
+    </div>`).join('')}
+    <div class="kb-sources">
+      <div class="kb-src-label">来源</div>
+      ${w.sources.map(s=>`<span class="kb-src-item" onclick="selWiki='__sources__';rMN()">${s}</span>`).join('')}
+    </div>
+    <div class="kb-annotation">
+      <div class="kb-ann-label">负责人注释</div>
+      <textarea class="pa" rows="2" placeholder="补充 AI 未捕捉到的信息…" ${ce?'':'readonly'}></textarea>
+    </div>`;
+}
+
+function xKBSources(sources,ce,tc,tl){
+  if(!sources.length) return '<div class="empty">暂无原始来源</div>';
+  return `<div style="font-size:14px;font-weight:700;margin-bottom:10px">原始来源</div>
+  <div style="font-size:11px;color:var(--t3);margin-bottom:10px">AI 从这些来源中提炼结构化知识，生成 Wiki 条目</div>
+  ${sources.map(it=>`<div class="ctx"><div class="ctx-h"><span style="font-size:10px;color:var(--t3)">${it.tl}</span><div class="ctx-tl">${it.ti}</div><span style="font-size:10px;color:var(--t3)">${it.tm}</span></div>
+  <div class="lay-a"><div class="lay-lb" style="color:var(--purple)">AI 提炼 · 只读</div>${it.ai.map(a=>`<div class="aei"><div style="width:3px;height:3px;border-radius:50%;background:var(--purple);margin-top:6px;flex-shrink:0"></div><div><span class="ati ${tc[a.tg]}">${tl[a.tg]}</span>${a.tx}</div></div>`).join('')}</div>
+  <div class="lay-p"><div class="lay-lb">负责人注释</div><textarea class="pa" rows="2" placeholder="补充信息…" ${ce?'':'readonly'}>${it.an}</textarea></div></div>`).join('')}`;
+}
+
+function xSkills(o,ce){if(!o.skills.length&&!ce)return `<div class="empty">暂无 Skills<br><span style="color:var(--accent);cursor:pointer" onclick="sY('ssv-sk')">去 Skills 广场看看</span></div>`;
+  return `${ce?`<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="btn btn-p">创建 Skill</button></div>`:''}${o.skills.length?`<div class="skg">${o.skills.map(s=>skC(s)).join('')}</div>`:''}<div style="font-size:11px;color:var(--t3);margin:8px 0 4px">SSV 官方推荐</div><div class="skg">${SSK.slice(0,2).map(s=>skC(s)).join('')}</div><div style="text-align:center;margin-top:4px"><span style="font-size:11px;color:var(--accent);cursor:pointer" onclick="sY('ssv-sk')">查看全部 →</span></div>`}
+function skC(s){return `<div class="skc"><div class="sk-tr">${s.tr}</div><div class="sk-n">${s.n}</div><div class="sk-d">${s.d}</div><div class="sk-f">${s.of?'<span style="background:var(--accent);color:#fff;border-radius:2px;padding:0 4px;font-size:8px;font-weight:700">官方</span> ':''}${s.au}<span style="margin-left:auto">${s.u} 次</span></div></div>`}
+
+function xApps(o,ce){if(!o.apps.length)return `<div class="empty">暂无应用${ce?'<br><button class="btn btn-p" style="margin-top:8px">发布应用</button>':''}</div>`;
+  return `<div class="skg">${o.apps.map(a=>`<div class="skc"><div style="font-size:13px;font-weight:700;margin-bottom:2px">${a.n}</div><div style="font-size:10px;color:var(--t3);margin-bottom:4px">${a.v} · ${a.st==='stable'?'稳定':'测试中'}</div><div class="sk-d">${a.d}</div><div class="sk-f">by ${a.au}</div></div>`).join('')}</div>`}
+
+function xTeam(o){
+  // 从项目中收集当前用户的任务
+  const myName=R==='member'?'徐老师':'林老师';
+  const myTasks=o.proj.flatMap(p=>(p.tasks||[]).map(t=>({...t,proj:p.n,projS:p.s})));
+  const personalTasks=myTasks.filter(t=>t.assignee===myName||R==='pm');
+  
+  if(R==='member') return `
+    <div class="st">我的任务 <span style="font-weight:400;color:var(--t3);text-transform:none;letter-spacing:0">${personalTasks.filter(t=>!t.done).length} 项待完成</span></div>
+    ${o.proj.filter(p=>(p.tasks||[]).some(t=>t.assignee===myName)).map(p=>`
+    <div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:6px">
+      <div style="font-size:12px;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:6px;cursor:pointer" onclick="openProjIdx('${o.id}',${o.proj.indexOf(p)})">
+        ${p.n} <span style="font-size:10px;color:var(--accent)">→</span>
+      </div>
+      ${(p.tasks||[]).filter(t=>t.assignee===myName).map(t=>`<div class="ti ${t.done?'dn':''}" onclick="this.classList.toggle('dn')"><div class="ck">${t.done?'✓':''}</div><span>${t.t}</span></div>`).join('')}
+    </div>`).join('')}
+    <div class="dv"></div>
+    <div class="st">团队成员</div>
+    ${o.members.map(m=>`<div class="mr"><div class="av ${m.c}">${m.n[0]}</div><div style="flex:1"><div style="font-size:12px;font-weight:600">${m.n}</div><div style="font-size:10px;color:var(--t3)">${m.r}</div></div></div>`).join('')}`;
+  
+  return `<div class="st">团队成员</div>
+    ${o.members.map(m=>`<div class="mr"><div class="av ${m.c}">${m.n[0]}</div><div style="flex:1"><div style="font-size:12px;font-weight:600">${m.n}</div><div style="font-size:10px;color:var(--t3)">${m.r}</div></div></div>`).join('')}
+    <div class="dv"></div>
+    <div class="st">所有任务 <span style="font-weight:400;color:var(--t3);text-transform:none;letter-spacing:0">${myTasks.length} 项</span></div>
+    ${o.proj.filter(p=>(p.tasks||[]).length).map(p=>`
+    <div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:6px">
+      <div style="font-size:12px;font-weight:600;margin-bottom:6px;display:flex;align-items:center;gap:6px;cursor:pointer" onclick="openProjIdx('${o.id}',${o.proj.indexOf(p)})">
+        ${p.n} <span style="font-size:10px;color:var(--accent)">→</span>
+        <span style="font-size:10px;color:var(--t3);margin-left:auto">${(p.tasks||[]).filter(t=>t.done).length}/${(p.tasks||[]).length}</span>
+      </div>
+      ${(p.tasks||[]).map(t=>`<div class="ti ${t.done?'dn':''}" onclick="this.classList.toggle('dn')"><div class="ck">${t.done?'✓':''}</div><span style="flex:1">${t.t}</span><span style="font-size:10px;color:var(--t3)">${t.assignee}</span></div>`).join('')}
+    </div>`).join('')}`;
+}
+
+function vSSK(){return `<div class="vw"><div class="ph"><div class="ph-t">Skills 广场</div><div class="ph-m">全组织通用 · ${SSK.length} 个官方 Skill</div></div><div class="skg">${SSK.map(s=>skC(s)).join('')}</div><div class="dv"></div><div class="st">各团队贡献</div><div class="skg">${O.flatMap(o=>o.skills).map(s=>skC(s)).join('')}</div></div>`}
+function vPL(){return `<div class="vw"><div class="ph"><div class="ph-t">插件广场</div><div class="ph-m">连接外部工具</div></div>${PL.map(p=>`<div class="plr"><span style="flex:1"><strong>${p.n}</strong><br><span style="font-size:11px;color:var(--t2)">${p.d}</span></span>${p.s==='connected'?'<span class="bdg bg">已接入</span>':'<button class="btn btn-g">申请</button>'}</div>`).join('')}</div>`}
+function vCH(){return `<div class="vw"><div class="ph"><div class="ph-t">宪章宗旨</div></div><div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:8px"><div style="font-size:14px;font-weight:700;margin-bottom:6px">使命</div><div style="font-size:13px;color:var(--t2);line-height:1.7">星途公益联合致力于通过科技创新推动教育公平与社会进步。</div></div><div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:16px"><div style="font-size:14px;font-weight:700;margin-bottom:6px">关于 Nexus</div><div style="font-size:13px;color:var(--t2);line-height:1.7">SSV Nexus 是三个枢纽：<strong>决策枢纽</strong>、<strong>信息枢纽</strong>、<strong>工具枢纽</strong>。不是汇报工具，是让每个人的工作真正可见的操作系统。</div></div></div>`}
+function vST(){return `<div class="vw"><div class="ph"><div class="ph-t">设置</div></div><div style="background:var(--white);border:1px solid var(--border);border-radius:8px;padding:16px"><div style="font-size:13px;font-weight:600;margin-bottom:8px">通知设置</div>${['进展更新提醒','追问超时提醒','知识库新增提醒'].map(t=>`<div style="display:flex;justify-content:space-between;padding:5px 0;font-size:12px;color:var(--t2);border-bottom:1px solid var(--border-lt)"><span>${t}</span><div style="width:32px;height:16px;background:var(--accent);border-radius:8px;position:relative;cursor:pointer"><div style="position:absolute;right:2px;top:2px;width:12px;height:12px;background:#fff;border-radius:50%"></div></div></div>`).join('')}</div></div>`}
+
+function tg(id){const e=document.getElementById(`gb-${id}`),a=document.getElementById(`ar-${id}`);if(!e)return;const o=e.style.display!=='none';e.style.display=o?'none':'block';a.classList.toggle('op',!o);o?OG.delete(id):OG.add(id)}
+function showAsk(id){const all=O.flatMap(o=>o.asks);const a=all.find(x=>x.id===id);if(!a)return;const ip=a.st==='pending';
+  // Agent suggested reply based on knowledge base
+  const agentSuggestions={a1:'测试结果显示 AI 生成内容框架质量 7.2/10，知识点准确率约 78%。暂不需调整方向，计划优化提示词策略，下周输出改进版本。',a3:'已联系 2 家技术供应商获取报价，预计本周内收到。同时在探索轻量替代方案（人工录入+AI 辅助）。是否需要 SSV 技术团队介入待报价结果出来后决定。',a4:'主要是流程问题。原入驻流程 12 步，机构反馈复杂。已决策简化到 5 步，本周产品团队配合改造。同时部分机构对数据共享条款有顾虑，需法务支持。'};
+  const suggestion=agentSuggestions[a.id]||'';
+  document.getElementById('ask-dc').innerHTML=`<div class="mdl-t">${ip?'待回复':'已解答'}</div><div style="background:${ip?'var(--yellow-bg)':'var(--bg)'};border:1px solid ${ip?'var(--yellow-bd)':'var(--border)'};border-radius:6px;padding:10px;margin-bottom:10px"><div style="font-size:13px;font-weight:600;margin-bottom:2px">${a.q}</div><div style="font-size:10px;color:var(--t3)">发给 ${a.to} · ${a.t} · 期望 ${a.dl}</div></div>${a.ans?`<div style="font-size:10px;font-weight:600;color:var(--t3);margin-bottom:3px">${a.to} 的回复</div><div style="background:var(--green-bg);border-radius:6px;padding:10px;font-size:12px;color:var(--t2);line-height:1.6">${a.ans}</div><div class="mdl-ft"><button class="btn btn-g" onclick="cm('m-ask-d')">关闭</button></div>`:(R==='pm'?`${suggestion?`<div style="background:var(--accent-lt);border-radius:6px;padding:10px;margin-bottom:10px"><div style="font-size:10px;font-weight:600;color:var(--accent);margin-bottom:4px">AI 建议回复 · 基于项目知识库</div><div style="font-size:12px;color:var(--t2);line-height:1.6">${suggestion}</div><div style="margin-top:6px"><button class="btn btn-p" style="font-size:10px" onclick="document.getElementById('reply-input').value='${suggestion.replace(/'/g,"\\'")}';toast('已采用 AI 建议')">采用此回复</button><button class="btn btn-g" style="font-size:10px;margin-left:4px">修改后使用</button></div></div>`:''}<div class="mdl-lb">你的回复</div><textarea class="mdl-in" rows="3" id="reply-input" placeholder="输入回复，或采用上方 AI 建议…"></textarea><div class="mdl-ft"><button class="btn btn-g" onclick="cm('m-ask-d')">取消</button><button class="btn btn-p" onclick="cm('m-ask-d');toast('回复已提交')">提交</button></div>`:`<div style="font-size:12px;color:var(--t3);padding:12px;text-align:center">等待 ${a.to} 回复…</div><div class="mdl-ft"><button class="btn btn-g" onclick="cm('m-ask-d')">关闭</button></div>`)}`;om('m-ask-d')}
+function pubUpdate(){cm('m-update');toast('进展已发布');const o=O.find(x=>x.id===selY);if(!o)return;o.updates.unshift({who:'林老师',av:'林',avc:'av1',proj:'教师培训',s:'green',t:'刚刚',src:0,pg:document.querySelector('#m-update textarea').value||'本周更新',pn:'下周计划',sup:''});rMN()}
+function om(id){document.getElementById(id).classList.add('open')}
+function selNotifRange(el,id){el.parentElement.querySelectorAll('span').forEach(s=>{s.style.borderColor='var(--border)';s.style.color='var(--t2)';s.style.background=''});el.style.borderColor='var(--accent)';el.style.color='var(--accent)';el.style.background='var(--accent-lt)'}
+function cm(id){document.getElementById(id).classList.remove('open')}
+function toggleNotif(){const p=document.getElementById('notif-panel');const open=p.style.opacity==='1';p.style.opacity=open?'0':'1';p.style.pointerEvents=open?'none':'all';p.style.transform=open?'translateY(-3px)':'none'}
+function cm2(){const p=document.getElementById('notif-panel');p.style.opacity='0';p.style.pointerEvents='none';p.style.transform='translateY(-3px)'}
+document.addEventListener('click',e=>{if(!document.getElementById('notif-btn').contains(e.target))cm2()})
+function toggleAI(){const p=document.getElementById('ai-panel');const open=p.style.display==='flex';p.style.display=open?'none':'flex';if(!open){document.getElementById('ai-chat-input').focus();updateAIContext()}}
+function updateAIContext(){
+  const nm={boss:'张总',pm:'林老师',member:'徐老师'};
+  const ctxData={boss:{proj:4,todo:2,text:'已加载全局上下文 · 4 个团队 · 12 个项目'},pm:{proj:3,todo:3,text:'已加载你的工作上下文 · 3 个项目 · 3 条未完事项'},member:{proj:1,todo:2,text:'已加载你的工作上下文 · 1 个项目 · 2 条待办任务'}};
+  document.getElementById('ai-ctx-text').textContent=ctxData[R].text;
+  const welcome=document.getElementById('ai-welcome');
+  if(welcome){
+    const greetings={boss:'张总好。4 个团队的最新状况已就绪，有什么想了解的？',pm:'林老师好。上次你提到第3期培训结束了，反馈数据整理完了吗？',member:'徐老师好。你有 2 项待办：优化提示词策略、输出改进版内容。需要帮忙吗？'};
+    welcome.innerHTML=`<div style="align-self:flex-start;background:var(--bg);border-radius:8px 8px 8px 2px;padding:8px 10px;font-size:12px;max-width:85%;line-height:1.6;color:var(--t2)">${greetings[R]}</div>`;
+  }
+}
+function showMyContext(){
+  const msgs=document.getElementById('ai-msgs');
+  const ctxCards={
+    pm:`<div style="background:var(--accent-lt);border:1px solid var(--accent)20;border-radius:8px;padding:10px 12px;font-size:11px;line-height:1.6;color:var(--t2)">
+      <div style="font-size:10px;font-weight:700;color:var(--accent);margin-bottom:6px">你的个人记忆 · 仅你可见</div>
+      <div style="margin-bottom:6px"><strong>角色：</strong>教育实验室负责人</div>
+      <div style="margin-bottom:6px"><strong>当前项目：</strong></div>
+      <div style="padding-left:8px;margin-bottom:4px">· 教师 AI 工具培训 — 第3期已完成，满意度92%</div>
+      <div style="padding-left:8px;margin-bottom:4px">· K12 课程内容 AI 化 — AI 质量测试中，准确率78%</div>
+      <div style="padding-left:8px;margin-bottom:6px">· 学校合作伙伴拓展 — 新签12所，超目标</div>
+      <div style="margin-bottom:4px"><strong>未完事项：</strong></div>
+      <div style="padding-left:8px">· 准备离线培训包</div>
+      <div style="padding-left:8px">· 整理第3期反馈分析报告</div>
+      <div style="padding-left:8px">· 制作培训回放视频</div>
+      <div style="margin-top:8px;font-size:10px;color:var(--t3)">上次对话：4/15 · 汇报了第3期培训数据</div>
+    </div>`,
+    boss:`<div style="background:var(--accent-lt);border:1px solid var(--accent)20;border-radius:8px;padding:10px 12px;font-size:11px;line-height:1.6;color:var(--t2)">
+      <div style="font-size:10px;font-weight:700;color:var(--accent);margin-bottom:6px">全局上下文</div>
+      <div style="margin-bottom:4px">· 4 个团队 · 12 个进行中项目</div>
+      <div style="margin-bottom:4px">· 3 条待回复追问</div>
+      <div style="margin-bottom:4px">· 食物银行项目受阻（6天未更新）</div>
+      <div style="margin-bottom:4px">· 机构入驻进度滞后</div>
+    </div>`,
+    member:`<div style="background:var(--accent-lt);border:1px solid var(--accent)20;border-radius:8px;padding:10px 12px;font-size:11px;line-height:1.6;color:var(--t2)">
+      <div style="font-size:10px;font-weight:700;color:var(--accent);margin-bottom:6px">你的个人记忆 · 仅你可见</div>
+      <div style="margin-bottom:4px"><strong>项目：</strong>K12 课程内容 AI 化</div>
+      <div style="margin-bottom:4px"><strong>待办：</strong>优化提示词策略、输出改进版内容</div>
+      <div style="font-size:10px;color:var(--t3);margin-top:6px">上次对话：4/13 · 讨论了准确率问题</div>
+    </div>`
+  };
+  msgs.innerHTML+=ctxCards[R]||ctxCards.pm;
+  msgs.scrollTop=msgs.scrollHeight;
+}
+// Settle card templates
+function createSettleCard(items){
+  const id='settle-'+Date.now();
+  return `<div id="${id}" style="background:var(--white);border:1.5px solid var(--accent);border-radius:10px;padding:0;margin:4px 0;overflow:hidden;box-shadow:0 2px 8px rgba(80,70,229,.1)">
+    <div style="padding:8px 12px;background:var(--accent-lt);display:flex;align-items:center;gap:6px">
+      <span style="font-size:12px">🔍</span>
+      <span style="font-size:11px;font-weight:600;color:var(--accent)">检测到进展更新</span>
+    </div>
+    <div style="padding:10px 12px">
+      ${items.map(it=>`<div style="background:var(--bg);border-radius:6px;padding:8px 10px;margin-bottom:6px">
+        <div style="font-size:11px;font-weight:600;margin-bottom:4px">${it.proj}</div>
+        ${it.changes.map(c=>`<div style="font-size:11px;color:var(--t2);display:flex;align-items:flex-start;gap:4px;margin-bottom:2px">
+          <span style="color:var(--accent);flex-shrink:0">·</span>${c}
+        </div>`).join('')}
+      </div>`).join('')}
+      <div style="font-size:10px;color:var(--t3);margin-bottom:8px">确认后，管理层和团队将能看到这些更新。</div>
+      <div style="display:flex;gap:6px">
+        <button style="flex:1;padding:6px;border:none;background:var(--accent);color:#fff;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit" onclick="settleConfirm('${id}')">✅ 确认同步</button>
+        <button style="padding:6px 10px;border:1px solid var(--border);background:var(--white);border-radius:6px;font-size:11px;cursor:pointer;font-family:inherit;color:var(--t2)" onclick="settleEdit('${id}')">✏️ 修改</button>
+        <button style="padding:6px 10px;border:1px solid var(--border);background:var(--white);border-radius:6px;font-size:11px;cursor:pointer;font-family:inherit;color:var(--t3)" onclick="settleIgnore('${id}')">✗</button>
+      </div>
+    </div>
+  </div>`;
+}
+function settleConfirm(id){
+  const el=document.getElementById(id);
+  if(el){el.innerHTML=`<div style="padding:10px 12px;display:flex;align-items:center;gap:6px;background:var(--green-bg);border-radius:8px">
+    <span style="color:var(--green);font-size:12px;font-weight:700">✓</span>
+    <span style="font-size:11px;color:var(--green)">已同步到看板 · 进展动态已更新 · 个人记忆已标记</span>
+  </div>`;el.style.borderColor='var(--green)'}
+  toast('进展已同步到看板');
+}
+function settleEdit(id){
+  const el=document.getElementById(id);
+  if(!el)return;
+  el.querySelector('div[style*="display:flex;gap:6px"]').innerHTML=`
+    <div style="width:100%">
+      <textarea style="width:100%;border:1px solid var(--border);border-radius:6px;padding:6px 8px;font-size:11px;font-family:inherit;resize:none;outline:none;margin-bottom:6px;line-height:1.5;color:var(--t1)" rows="3">完成第3场培训，覆盖120名教师，满意度92%。收到47条改进建议。第4期将增加30%实操时间。</textarea>
+      <div style="display:flex;gap:6px">
+        <button style="flex:1;padding:6px;border:none;background:var(--accent);color:#fff;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit" onclick="settleConfirm('${id}')">确认同步</button>
+        <button style="padding:6px 10px;border:1px solid var(--border);background:var(--white);border-radius:6px;font-size:11px;cursor:pointer;font-family:inherit;color:var(--t3)" onclick="settleIgnore('${id}')">取消</button>
+      </div>
+    </div>`;
+}
+function settleIgnore(id){
+  const el=document.getElementById(id);
+  if(el){el.style.opacity='.4';el.innerHTML=`<div style="padding:8px 12px;font-size:11px;color:var(--t3);text-align:center">已忽略，不写入看板</div>`;setTimeout(()=>{el.style.display='none'},1500)}
+}
+function sendAI(){
+  const inp=document.getElementById('ai-chat-input');const q=inp.value.trim();if(!q)return;
+  const msgs=document.getElementById('ai-msgs');
+  // Remove welcome if present
+  const welcome=document.getElementById('ai-welcome');if(welcome)welcome.remove();
+  // User message
+  msgs.innerHTML+=`<div style="align-self:flex-end;background:var(--accent);color:#fff;border-radius:8px 8px 2px 8px;padding:6px 10px;font-size:12px;max-width:80%;line-height:1.5">${q}</div>`;
+  inp.value='';
+  // Thinking indicator
+  const thinkId='ai-think-'+Date.now();
+  msgs.innerHTML+=`<div id="${thinkId}" style="align-self:flex-start;display:flex;align-items:center;gap:4px;padding:6px 10px;font-size:11px;color:var(--accent)"><span style="display:inline-block;animation:pulse 1s infinite">●</span> 思考中…</div>`;
+  msgs.scrollTop=msgs.scrollHeight;
+
+  // Check if message contains progress-like keywords → trigger settle card
+  const progressKeywords=['完成','结束了','做完了','上线了','通过了','过审','签了','搞定','满意度','准确率','覆盖','新签','延期','卡住','对不上','不兼容','受阻'];
+  const hasProgress=progressKeywords.some(k=>q.includes(k));
+
+  setTimeout(()=>{
+    const el=document.getElementById(thinkId);if(el)el.remove();
+    // Simulated contextual responses
+    const answers={
+      '培训':'根据你的记忆：第3期培训上周结束，满意度92%。47条改进建议中，排名前三的主题是：1) 实操时间不足（18条）2) AI工具入口隐蔽（12条）3) 网络条件限制（8条）。\n\n需要我帮你把这些归类整理成一份正式的反馈分析报告吗？',
+      '完成':'收到。我记录了这个进展。',
+      '满意度':'不错的数据。需要我帮你归类分析建议吗？',
+      '提示词':'上次你提到K12准确率78%，在优化提示词。目前有什么新发现吗？我可以帮你整理一下不同提示词策略的效果对比。',
+      '计划':'好的，根据你目前的项目状态，下周建议关注：\n1. 准备第4期培训材料（离线包+增加实操）\n2. 输出K12提示词优化版本\n3. 整理第3期反馈分析报告\n\n要不要调整优先级？',
+      '食物银行':'根据知识库：合作方系统2015年部署，API不兼容。改造成本15-25万，周期2-3个月。当前决策：优先探索轻量替代方案。\n\n已联系2家供应商，报价还没回来。',
+      '入驻':'机构入驻目前12家，目标30家。主要卡点是流程太复杂（12步），已决定简化到5步。部分机构对数据共享有顾虑。',
+    };
+    let ans='好的，了解了。还有什么需要讨论的吗？';
+    for(const[k,v]of Object.entries(answers)){if(q.includes(k)){ans=v;break}}
+    msgs.innerHTML+=`<div style="align-self:flex-start;background:var(--bg);border-radius:8px 8px 8px 2px;padding:8px 10px;font-size:12px;max-width:85%;line-height:1.6;color:var(--t2);white-space:pre-line">${ans}</div>`;
+    msgs.scrollTop=msgs.scrollHeight;
+
+    // Show settle card after a delay (simulating natural pause detection)
+    if(hasProgress){
+      setTimeout(()=>{
+        // Build settle card based on keywords detected
+        const settleItems=[];
+        if(q.includes('培训')||q.includes('满意度')||q.includes('完成')){
+          settleItems.push({proj:'教师 AI 工具培训',changes:['里程碑「第3期培训」→ ✅ 已完成','新增数据：满意度 92%，覆盖 120 人','关键发现：实操时间不足是首要改进方向','下一步：第4期增加 30% 实操时间']});
+        }
+        if(q.includes('准确率')||q.includes('提示词')){
+          settleItems.push({proj:'K12 课程内容 AI 化',changes:['状态更新：AI 质量测试中','数据：知识点准确率 78%','标记风险：低于上线标准（目标 >85%）']});
+        }
+        if(q.includes('签')||q.includes('学校')){
+          settleItems.push({proj:'学校合作伙伴拓展',changes:['新签 3 所学校，累计 12 所','KR1 进度：38%（超目标）']});
+        }
+        if(q.includes('延期')||q.includes('卡住')||q.includes('对不上')||q.includes('不兼容')||q.includes('受阻')){
+          settleItems.push({proj:'社区食物银行数字化',changes:['状态变更 → ⚠️ 受阻','原因：合作方系统 API 不兼容','建议：标记为风险项目']});
+        }
+        if(settleItems.length===0){
+          settleItems.push({proj:'教师 AI 工具培训',changes:['检测到进展相关描述','请确认是否需要更新看板']});
+        }
+        msgs.innerHTML+=createSettleCard(settleItems);
+        msgs.scrollTop=msgs.scrollHeight;
+      },1800);
+    }
+  },1200);
+}
+// Cmd+J shortcut
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key==='j'){e.preventDefault();toggleAI()}});
+
+let _t;function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(_t);_t=setTimeout(()=>t.classList.remove('show'),2800)}
+render();
+</script>
+</body>
+</html>
