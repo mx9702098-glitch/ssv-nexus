@@ -1,0 +1,1360 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>SSV Nexus · 评论附件可交互原型</title>
+<style>
+  :root {
+    --bg: #F7F7F5;
+    --surface: #FFFFFF;
+    --surface-2: #F5F4EF;
+    --surface-3: #ECEAE3;
+    --border: rgba(0,0,0,0.08);
+    --border-strong: rgba(0,0,0,0.15);
+    --text: #1F1F1D;
+    --text-muted: #5F5E5A;
+    --text-hint: #8B8A85;
+    --accent: #4A7AFF;
+    --accent-dark: #2E5FDE;
+    --accent-light: #B5D4F4;
+    --accent-bg: #E6F0FF;
+    --ai-purple: #7F77DD;
+    --ai-bg: #F3F2FE;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.6;
+    font-size: 14px;
+  }
+
+  /* ============ 顶栏 ============ */
+  .topbar {
+    display: flex;
+    align-items: center;
+    height: 48px;
+    padding: 0 20px;
+    background: #FFFFFF;
+    border-bottom: 0.5px solid var(--border);
+    gap: 12px;
+  }
+  .tb-brand { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; }
+  .tb-brand-logo { width: 24px; height: 24px; border-radius: 6px; background: linear-gradient(135deg, #4A7AFF, #7F77DD); color: white; display:flex; align-items:center; justify-content:center; font-size: 13px; font-weight:700; }
+  .tb-slogan { color: var(--text-muted); font-size: 13px; margin-left: 4px; }
+  .tb-spacer { flex: 1; }
+  .tb-user { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text); }
+  .tb-avatar { width: 26px; height: 26px; border-radius: 50%; background: linear-gradient(135deg, #F7C1C1, #FAC775); }
+  .tb-bell { width: 28px; height: 28px; display:flex; align-items:center; justify-content:center; color: var(--text-muted); cursor: pointer; border-radius: 6px; }
+  .tb-bell:hover { background: var(--surface-2); color: var(--text); }
+
+  /* ============ 主布局 ============ */
+  .layout { display: grid; grid-template-columns: 200px 1fr 360px; min-height: calc(100vh - 48px); }
+
+  /* ============ 左侧导航 ============ */
+  .sidebar { background: #FBFBF8; border-right: 0.5px solid var(--border); padding: 16px 8px; }
+  .sb-group { margin-bottom: 18px; }
+  .sb-title { font-size: 11px; color: var(--text-hint); font-weight: 600; letter-spacing: 0.5px; padding: 6px 12px; text-transform: uppercase; }
+  .sb-item { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-radius: var(--radius-sm); font-size: 13px; color: var(--text); cursor: pointer; margin: 1px 0; }
+  .sb-item:hover { background: var(--surface-2); }
+  .sb-item.active { background: var(--surface-3); font-weight: 500; }
+  .sb-item svg { color: var(--text-muted); flex-shrink: 0; }
+
+  /* ============ 中间主区 ============ */
+  .main { padding: 0 32px 48px; overflow-y: auto; max-width: 100%; }
+  .topic-head {
+    padding: 24px 0 16px;
+    border-bottom: 0.5px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .topic-breadcrumb { font-size: 12px; color: var(--text-hint); margin-bottom: 8px; }
+  .topic-title { font-size: 20px; font-weight: 600; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  .topic-author { font-size: 13px; color: var(--text-muted); display:flex; align-items:center; gap: 10px; }
+  .topic-author .dot { width: 3px; height: 3px; background: var(--text-hint); border-radius: 50%; }
+  .pill { background: var(--surface-2); color: var(--text-muted); padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 500; }
+  .pill.live { background: #E6F0FF; color: #2E5FDE; }
+
+  .topic-body { font-size: 14px; color: var(--text); line-height: 1.85; margin-bottom: 28px; }
+  .topic-body p { margin: 0 0 10px; }
+
+  .reactions { display: flex; gap: 6px; margin-bottom: 28px; }
+  .reaction { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); font-size: 12px; color: var(--text-muted); cursor: pointer; border: 0.5px solid transparent; transition: all .15s; }
+  .reaction:hover { border-color: var(--border-strong); }
+  .reaction.active { background: var(--accent-bg); color: var(--accent-dark); border-color: var(--accent-light); }
+
+  /* ============ 评论区 ============ */
+  .comments-header { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 500; margin-bottom: 14px; color: var(--text); }
+  .comments-header .count { color: var(--text-hint); font-weight: 400; }
+
+  /* 评论输入框 */
+  .composer { margin-bottom: 24px; }
+  .input-shell {
+    position: relative;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    transition: all .15s ease;
+  }
+  .input-shell:focus-within { border-color: var(--border-strong); }
+  .input-shell.drag {
+    border-color: var(--accent);
+    border-width: 1.5px;
+    background: var(--accent-bg);
+  }
+  .input-shell.drag::after {
+    content: "松开以上传";
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--accent-dark);
+    pointer-events: none;
+    border-radius: var(--radius-md);
+    background: rgba(230, 240, 255, 0.88);
+  }
+  .input { width: 100%; min-height: 80px; max-height: 200px; padding: 12px 14px 40px; border: none; outline: none; resize: none; background: transparent; font-family: inherit; font-size: 14px; color: var(--text); line-height: 1.6; }
+  .input::placeholder { color: var(--text-hint); }
+
+  .clip { position: absolute; left: 8px; bottom: 6px; width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; border-radius: 6px; cursor: pointer; color: var(--text-muted); transition: background .15s; }
+  .clip:hover { background: var(--surface-2); color: var(--text); }
+  .clip.disabled { opacity: .35; cursor: not-allowed; }
+  .counter { position: absolute; right: 12px; bottom: 10px; font-size: 11px; color: var(--text-hint); opacity: 0; transition: opacity .2s; }
+  .input-shell.active .counter { opacity: 1; }
+
+  /* 待发送附件 */
+  .pending { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; }
+  .pending:empty { display: none; }
+  .img-tile {
+    position: relative;
+    width: 72px; height: 72px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--surface-2);
+  }
+  .img-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .doc-tile {
+    position: relative;
+    width: 200px; height: 72px;
+    background: var(--surface-2);
+    border-radius: var(--radius-md);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 12px;
+  }
+  .doc-tile.failed { background: #FCEBEB; border: 0.5px solid #F09595; }
+  .doc-icon {
+    width: 36px; height: 36px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 600;
+    flex-shrink: 0;
+  }
+  .doc-info { flex: 1; min-width: 0; }
+  .doc-name { font-size: 12px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .doc-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  .remove {
+    position: absolute; top: 4px; right: 4px;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.55); color: white;
+    font-size: 12px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity .15s;
+    border: none; padding: 0; line-height: 1;
+  }
+  .img-tile:hover .remove, .doc-tile:hover .remove { opacity: 1; }
+
+  .uploading {
+    position: absolute; inset: 0;
+    background: rgba(0,0,0,0.42);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .spinner { width: 26px; height: 26px; border: 2.5px solid white; border-top-color: transparent; border-radius: 50%; animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .progress-bar {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 2px; background: var(--border-strong);
+    overflow: hidden;
+    border-bottom-left-radius: var(--radius-md);
+    border-bottom-right-radius: var(--radius-md);
+  }
+  .progress-bar > span { display: block; height: 100%; background: var(--accent); transition: width .2s; }
+
+  .footer-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+  }
+  .count-hint { font-size: 12px; color: var(--text-hint); }
+  .send-btn {
+    background: var(--accent-light);
+    color: #0C447C;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 24px;
+    border-radius: var(--radius-md);
+    border: none;
+    cursor: not-allowed;
+    transition: all .15s;
+  }
+  .send-btn.active {
+    background: var(--accent);
+    color: white;
+    cursor: pointer;
+  }
+  .send-btn.active:hover { background: var(--accent-dark); }
+
+  /* 已有评论 */
+  .comment-list { display: flex; flex-direction: column; gap: 2px; }
+  .comment {
+    padding: 14px 0;
+    border-top: 0.5px solid var(--border);
+  }
+  .comment:first-child { border-top: none; }
+  .comment.indented { padding-left: 28px; border-top: none; margin-top: -8px; }
+  .comment-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+  .comment-avatar { width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(135deg, #CECBF6, #7F77DD); color: white; font-size: 11px; font-weight: 600; display:flex; align-items:center; justify-content:center; flex-shrink: 0; }
+  .comment-avatar.a2 { background: linear-gradient(135deg, #B5D4F4, #4A7AFF); }
+  .comment-avatar.a3 { background: linear-gradient(135deg, #C0DD97, #7AA63D); }
+  .comment-avatar.a4 { background: linear-gradient(135deg, #FAC775, #E89845); }
+  .comment-name { font-size: 13px; font-weight: 500; color: var(--text); }
+  .comment-text { font-size: 14px; color: var(--text); line-height: 1.7; margin: 4px 0 10px; }
+  .comment-text:empty { display: none; margin: 0; }
+
+  .att-imgs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .att-imgs:empty { display: none; margin: 0; }
+  .att-img { width: 120px; height: 120px; border-radius: var(--radius-md); overflow: hidden; cursor: pointer; transition: transform .15s; background: var(--surface-2); }
+  .att-img:hover { transform: translateY(-2px); }
+  .att-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+  .att-docs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .att-docs:empty { display: none; margin: 0; }
+  .att-doc {
+    width: 280px; height: 56px;
+    background: var(--surface-2);
+    border-radius: var(--radius-md);
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 12px;
+    cursor: pointer;
+    transition: background .15s;
+  }
+  .att-doc:hover { background: var(--surface-3); }
+  .att-doc .doc-icon { width: 32px; height: 32px; font-size: 10px; }
+  .att-doc .dl { color: var(--text-muted); opacity: 0; transition: opacity .15s; flex-shrink: 0; }
+  .att-doc:hover .dl { opacity: 1; }
+
+  .comment-meta { font-size: 12px; color: var(--text-hint); display: flex; gap: 14px; align-items: center; }
+  .comment-meta span.link { cursor: pointer; }
+  .comment-meta span.link:hover { color: var(--text); }
+
+  /* 删除后的占位 */
+  .comment-deleted {
+    padding: 14px 0;
+    color: var(--text-hint);
+    font-style: italic;
+    font-size: 13px;
+    border-top: 0.5px solid var(--border);
+  }
+  .comment-deleted:first-child { border-top: none; }
+
+  /* ============ 确认弹窗 ============ */
+  .nx-dialog-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.4);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 250;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .18s, visibility .18s;
+  }
+  .nx-dialog-overlay.open { opacity: 1; visibility: visible; }
+  .nx-dialog {
+    width: 360px;
+    max-width: 92vw;
+    background: var(--surface);
+    border-radius: 12px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.18), 0 2px 8px rgba(0,0,0,0.08);
+    padding: 20px 20px 16px;
+    transform: translateY(8px) scale(0.98);
+    transition: transform .18s;
+  }
+  .nx-dialog-overlay.open .nx-dialog { transform: translateY(0) scale(1); }
+  .nx-dialog-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+  .nx-dialog-body {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.7;
+    margin-bottom: 18px;
+  }
+  .nx-dialog-body .dialog-hint {
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: var(--surface-2);
+    border-radius: 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .nx-dialog-actions {
+    display: flex; justify-content: flex-end; gap: 8px;
+  }
+  .btn-danger {
+    background: #1F1F1D;
+    color: white;
+    border: none;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 7px 18px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background .12s;
+  }
+  .btn-danger:hover { background: #000; }
+
+  /* ============ 回复（克制版评论框） ============ */
+  .reply-box { margin-top: 10px; display: none; }
+  .reply-box.open { display: block; }
+  .reply-shell {
+    position: relative;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    transition: all .15s ease;
+  }
+  .reply-shell:focus-within { border-color: var(--border-strong); }
+  .reply-shell.drag {
+    border-color: var(--accent);
+    border-width: 1.5px;
+    background: var(--accent-bg);
+  }
+  .reply-shell.drag::after {
+    content: "松开以上传";
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 500; color: var(--accent-dark);
+    pointer-events: none;
+    border-radius: var(--radius-md);
+    background: rgba(230, 240, 255, 0.88);
+  }
+  .reply-input {
+    width: 100%;
+    min-height: 56px; max-height: 160px;
+    padding: 9px 12px 32px;
+    border: none; outline: none; resize: none;
+    background: transparent;
+    font-family: inherit; font-size: 13px;
+    color: var(--text); line-height: 1.6;
+  }
+  .reply-input::placeholder { color: var(--text-hint); }
+  .reply-clip {
+    position: absolute; left: 6px; bottom: 4px;
+    width: 24px; height: 24px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 4px;
+    cursor: pointer;
+    color: var(--text-muted);
+    transition: background .15s;
+  }
+  .reply-clip:hover { background: var(--surface-2); color: var(--text); }
+  .reply-clip.disabled { opacity: .35; cursor: not-allowed; }
+  .reply-pending { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .reply-pending:empty { display: none; }
+  .reply-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+  .reply-hint { font-size: 11px; color: var(--text-hint); }
+  .reply-actions { display: flex; gap: 8px; align-items: center; }
+  .btn-ghost {
+    background: transparent; border: none;
+    font-size: 12px; color: var(--text-muted);
+    padding: 6px 10px; border-radius: 6px;
+    cursor: pointer;
+  }
+  .btn-ghost:hover { background: var(--surface-2); color: var(--text); }
+  .btn-primary-sm {
+    background: var(--accent-light);
+    color: #0C447C;
+    font-size: 12px; font-weight: 500;
+    padding: 6px 16px;
+    border-radius: 6px;
+    border: none;
+    cursor: not-allowed;
+    transition: all .15s;
+  }
+  .btn-primary-sm.active {
+    background: var(--accent); color: white; cursor: pointer;
+  }
+  .btn-primary-sm.active:hover { background: var(--accent-dark); }
+
+  /* 回复的已发送附件 —— 尺寸再降一级 */
+  .comment.indented .att-img { width: 96px; height: 96px; }
+  .comment.indented .att-doc { width: 240px; height: 48px; }
+  .comment.indented .att-doc .doc-icon { width: 28px; height: 28px; font-size: 9px; }
+  .comment.indented .att-doc .doc-name { font-size: 12px; }
+  .comment.indented .att-doc .doc-meta { font-size: 10px; }
+  .comment.indented .comment-text { font-size: 13.5px; }
+
+  /* 2 层深度限制：回复下面的回复不能再嵌套 */
+  .comment.indented .reply-box { padding-left: 0; }
+
+  /* ============ 右侧 AI 面板 ============ */
+  .right-panel {
+    background: var(--surface);
+    border-left: 0.5px solid var(--border);
+    padding: 20px;
+    overflow-y: auto;
+  }
+  .rp-head { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; }
+  .rp-title { font-weight: 600; font-size: 14px; color: var(--text); }
+  .rp-ai-chip { background: linear-gradient(135deg, #7F77DD, #4A7AFF); color: white; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; }
+
+  .rp-card {
+    background: var(--ai-bg);
+    border: 0.5px solid rgba(127, 119, 221, 0.18);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .rp-card-head { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; font-size: 13px; font-weight: 500; color: #26215C; }
+  .rp-card-meta { font-size: 12px; color: #5B55A8; margin-bottom: 10px; }
+  .rp-stats { display: flex; gap: 14px; font-size: 12px; color: #3C3489; }
+  .rp-stats span { display: flex; align-items: center; gap: 4px; }
+
+  .rp-section-title { font-size: 12px; font-weight: 500; color: var(--text-muted); margin: 18px 0 8px; display: flex; align-items: center; gap: 6px; }
+  .rp-info-card {
+    background: var(--surface-2);
+    border-radius: var(--radius-md);
+    padding: 12px;
+    margin-bottom: 10px;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text);
+  }
+  .rp-date { display: inline-block; font-size: 11px; background: #E6F0FF; color: #2E5FDE; padding: 2px 8px; border-radius: 4px; margin-bottom: 6px; font-weight: 500; }
+  .rp-insight-card {
+    background: #FFF8EC;
+    border-radius: var(--radius-md);
+    padding: 12px;
+    font-size: 12px;
+    line-height: 1.75;
+    color: #503800;
+  }
+  .rp-insight-title { display: flex; align-items: center; gap: 4px; font-weight: 600; margin-bottom: 6px; color: #8A5A00; }
+  .rp-insight-card ol { margin: 6px 0 0; padding-left: 18px; }
+  .rp-insight-card li { margin-bottom: 4px; }
+
+  /* ============ Lightbox ============ */
+  .lightbox { position: fixed; inset: 0; background: rgba(0,0,0,0.88); display: none; align-items: center; justify-content: center; z-index: 200; }
+  .lightbox.open { display: flex; }
+  .lightbox img { max-width: 85%; max-height: 80%; object-fit: contain; border-radius: 4px; }
+  .lb-close { position: absolute; top: 20px; right: 20px; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,0.15); color: white; border: none; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .lb-close:hover { background: rgba(255,255,255,0.28); }
+  .lb-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 48px; height: 48px; border-radius: 50%; background: rgba(255,255,255,0.15); color: white; border: none; font-size: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  .lb-arrow:hover { background: rgba(255,255,255,0.28); }
+  .lb-arrow.prev { left: 24px; }
+  .lb-arrow.next { right: 24px; }
+  .lb-pager { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); color: white; font-size: 12px; background: rgba(0,0,0,0.5); padding: 5px 14px; border-radius: 999px; }
+  .lb-dl { position: absolute; bottom: 24px; right: 24px; color: white; background: rgba(255,255,255,0.15); border: none; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+
+  /* ============ Toast ============ */
+  .toast { position: fixed; top: 64px; left: 50%; transform: translateX(-50%); background: #501313; color: #FCEBEB; font-size: 13px; padding: 10px 20px; border-radius: var(--radius-md); z-index: 300; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+
+  /* 交互提示条 */
+  .legend-bar {
+    margin-top: 18px;
+    padding: 10px 14px;
+    background: var(--accent-bg);
+    border-radius: var(--radius-md);
+    font-size: 12px;
+    color: #0C447C;
+    line-height: 1.7;
+  }
+  .legend-bar b { font-weight: 600; }
+
+  @media (max-width: 1080px) {
+    .layout { grid-template-columns: 180px 1fr 320px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 顶栏 -->
+<div class="topbar">
+  <div class="tb-brand">
+    <div class="tb-brand-logo">N</div>
+    SSV Nexus
+  </div>
+  <span class="tb-slogan">透明即上下文，上下文即生产力</span>
+  <div class="tb-spacer"></div>
+  <div class="tb-bell" title="通知">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2a4 4 0 014 4v3l1 2H3l1-2V6a4 4 0 014-4zM6.5 13a1.5 1.5 0 003 0" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </div>
+  <div class="tb-user">
+    <span>Hi, maixiao</span>
+    <div class="tb-avatar"></div>
+  </div>
+</div>
+
+<div class="layout">
+  <!-- 左侧导航 -->
+  <aside class="sidebar">
+    <div class="sb-group">
+      <div class="sb-title">Topics</div>
+      <div class="sb-item active">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 4h10M3 8h10M3 12h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        ALL
+      </div>
+      <div class="sb-item">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="5.5" r="2.5" stroke="currentColor" stroke-width="1.2"/><path d="M3 13c1-2.5 3-3.5 5-3.5s4 1 5 3.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        MY
+      </div>
+    </div>
+    <div class="sb-group">
+      <div class="sb-title">Tools</div>
+      <div class="sb-item">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M3 8l3-3 4 4 3-3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        技能
+      </div>
+      <div class="sb-item">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><rect x="2.5" y="2.5" width="4.5" height="4.5" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="9" y="2.5" width="4.5" height="4.5" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="2.5" y="9" width="4.5" height="4.5" rx="1" stroke="currentColor" stroke-width="1.2"/><rect x="9" y="9" width="4.5" height="4.5" rx="1" stroke="currentColor" stroke-width="1.2"/></svg>
+        插件
+      </div>
+    </div>
+    <div class="sb-group">
+      <div class="sb-title">Admin</div>
+      <div class="sb-item">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="5.5" stroke="currentColor" stroke-width="1.2"/><path d="M8 5v3.5l2 1.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        定位
+      </div>
+      <div class="sb-item">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M4 3h8v10l-4-2-4 2V3z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>
+        完章
+      </div>
+      <div class="sb-item">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="2" stroke="currentColor" stroke-width="1.2"/><path d="M8 2v2M8 12v2M14 8h-2M4 8H2M12.2 3.8l-1.4 1.4M5.2 10.8l-1.4 1.4M12.2 12.2l-1.4-1.4M5.2 5.2L3.8 3.8" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        设置
+      </div>
+    </div>
+  </aside>
+
+  <!-- 中间主区 -->
+  <main class="main">
+    <!-- Topic 头部 -->
+    <div class="topic-head">
+      <div class="topic-breadcrumb">ALL / 产品迭代</div>
+      <h1 class="topic-title">
+        Nexus AI 正式上线 🎉 邀你体验 &amp; 反馈
+        <span class="pill live">进行中</span>
+      </h1>
+      <div class="topic-author">
+        <span>suriwang(王昕)</span>
+        <span class="dot"></span>
+        <span>2026-04-21</span>
+        <span class="dot"></span>
+        <span>1 事件 · 3 条讨论 · 2 条待办</span>
+      </div>
+    </div>
+
+    <!-- Topic 正文 -->
+    <div class="topic-body">
+      <p>这次 Nexus AI 正式上线，大家可以上传文档让 AI 自动提炼摘要，或者直接通过 ALL/MY 面板快速同步各团队进展。</p>
+      <p>我想听听：</p>
+      <p>哪里让你觉得顺手、不好理解？</p>
+      <p>你希望 Nexus 下一步增加什么能力？</p>
+      <p>任何吐槽、建议、甚至一句话的感受都很好</p>
+      <p>你的每一条反馈，都会直接影响 Nexus 下一步的迭代方向</p>
+      <p>请直接在本 Topic 下评论即可。感谢！🙏</p>
+    </div>
+
+    <!-- Reactions -->
+    <div class="reactions">
+      <div class="reaction active">👍 赞 <span>5</span></div>
+      <div class="reaction">👎 踩</div>
+      <div class="reaction">🤔 疑惑</div>
+    </div>
+
+    <!-- 评论区 -->
+    <div class="comments-header">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M3 3h10v8H9l-3 2v-2H3V3z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+      评论 <span class="count" id="nxCount">3</span>
+    </div>
+
+    <!-- 评论输入框 -->
+    <div class="composer">
+      <div class="input-shell" id="nxShell">
+        <textarea class="input" id="nxInput" placeholder="写下你的评论"></textarea>
+        <div class="clip" id="nxClip" title="上传附件（图片可直接 Cmd+V 粘贴）">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10.5 4.5l-5.3 5.3a1.8 1.8 0 002.5 2.5l5.6-5.6a3 3 0 00-4.2-4.2L3.5 8.1a4.2 4.2 0 005.9 5.9l5-5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <span class="counter" id="nxCounter">0 / 2000</span>
+        <input type="file" id="nxFile" multiple accept="image/png,image/jpeg,image/gif,image/webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" style="display:none;" />
+      </div>
+      <div class="pending" id="nxPending"></div>
+      <div class="footer-row">
+        <span class="count-hint" id="nxHint"></span>
+        <button class="send-btn" id="nxSend">发送</button>
+      </div>
+    </div>
+
+    <!-- 已有评论（按截图还原） -->
+    <div class="comment-list" id="nxComments">
+
+      <div class="comment" data-cid="c1" data-owner="other">
+        <div class="comment-head">
+          <div class="comment-avatar a2">赵</div>
+          <div class="comment-name">ewellzhao(赵国臣)</div>
+        </div>
+        <div class="comment-text">除了评论，可以上传文档吗</div>
+        <div class="comment-meta"><span>11小时前</span><span class="link" data-reply="c1">回复</span></div>
+      </div>
+
+      <div class="comment indented" data-owner="other">
+        <div class="comment-head">
+          <div class="comment-avatar">王</div>
+          <div class="comment-name">suriwang(王昕)</div>
+        </div>
+        <div class="comment-text">发布者可以继续编辑：包含上传文档，增删改其他内容</div>
+        <div class="comment-meta"><span>1小时前</span></div>
+      </div>
+
+      <div class="comment indented" data-cid="c1-r1" data-owner="self">
+        <div class="comment-head">
+          <div class="comment-avatar">你</div>
+          <div class="comment-name">maixiao（你）</div>
+        </div>
+        <div class="comment-text">我也想上传！尤其是截图</div>
+        <div class="comment-meta"><span>30分钟前</span><span class="link" data-delete>删除</span></div>
+      </div>
+
+      <div class="comment indented" data-owner="other">
+        <div class="comment-head">
+          <div class="comment-avatar a3">李</div>
+          <div class="comment-name">brantli(李哲)</div>
+        </div>
+        <div class="comment-text">共同维护者可以上传文件，follow</div>
+        <div class="comment-meta"><span>2小时前</span></div>
+      </div>
+
+      <div class="comment" data-cid="c2" data-owner="other">
+        <div class="comment-head">
+          <div class="comment-avatar a3">李</div>
+          <div class="comment-name">brantli(李哲)</div>
+        </div>
+        <div class="comment-text">需求记录，某个 topic，做一个可转发功能，直接可以转发到微信/企微，这样便于后续跟进。</div>
+        <div class="comment-meta"><span>2小时前</span><span class="link" data-reply="c2">回复</span></div>
+      </div>
+
+    </div>
+
+    <!-- 交互提示条 -->
+    <div class="legend-bar">
+      <b>试试这些交互：</b>
+      ① 点回形针选文件　② 拖文件到输入框　③ Cmd+V 粘贴截图　④ 发送后点图片触发 Lightbox　⑤ 点顶层评论"回复"展开回复框（上限 3）　⑥ <b>自己的评论右侧平铺"删除"</b>（红字，点击后弹二次确认弹窗，他人的评论不显示"删除"）
+    </div>
+  </main>
+
+  <!-- 右侧 AI 面板 -->
+  <aside class="right-panel">
+    <div class="rp-head">
+      <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2l1.5 3.5L13 7l-3.5 1.5L8 12l-1.5-3.5L3 7l3.5-1.5L8 2z" fill="#7F77DD"/></svg>
+      <span class="rp-title">Nexus AI</span>
+      <span class="rp-ai-chip">AI</span>
+    </div>
+
+    <div class="rp-card">
+      <div class="rp-card-head">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M4 2h6l3 3v9H4V2z" stroke="#7F77DD" stroke-width="1.2" stroke-linejoin="round"/></svg>
+        Nexus AI 正式上线 🎉 邀你体验 &amp; 反馈
+      </div>
+      <div class="rp-card-meta">suriwang(王昕) · 2026-04-21</div>
+      <div class="rp-stats">
+        <span>📎 1 事件</span>
+        <span>💬 5 条讨论</span>
+        <span>✅ 2 条待办</span>
+      </div>
+    </div>
+
+    <div class="rp-section-title">Topic 概览</div>
+
+    <div class="rp-info-card">
+      <span class="rp-date">2026-04-21</span>
+      <div><strong>体验邀请</strong></div>
+      <div style="margin-top: 4px; font-size: 13px; color: var(--text-muted);">
+        SSV Nexus AI 正式上线了！大家现在可以上传文档让 AI 自动提炼摘要，或者直接通过 ALL/MY 面板快速同步各团队进展。团队目前很看重大家的真实体验，不管是好用还是有槽点，直接在 Topic 下评论就能影响后续迭代，冲就完了！
+      </div>
+    </div>
+
+    <div class="rp-insight-card">
+      <div class="rp-insight-title">✦ 洞察</div>
+      <div>这次上线其实是协作效率的一个关键拐点，标志着咱们开始尝试用 AI 来对抗日益增长的信息过载。目前的重点不在于工具多完美，而在于"共创"——团队这么直白地求吐槽说明产品还处于打磨期，大家真实体感的输入将直接决定它最后是效率利器还是信息垃圾。</div>
+      <ol>
+        <li>全员上手试用 AI 摘要和面板同步功能，在 Topic 下留下至少一条关于准确度或易用性的真实反馈。</li>
+        <li>产品侧需要快速关闭第一波反馈，让大家看到"我的评论真的被看到了"。</li>
+      </ol>
+    </div>
+  </aside>
+
+</div>
+
+<!-- Lightbox -->
+<div class="lightbox" id="nxLb">
+  <button class="lb-close" id="nxLbClose">×</button>
+  <button class="lb-arrow prev" id="nxLbPrev">‹</button>
+  <img id="nxLbImg" alt="preview" />
+  <button class="lb-arrow next" id="nxLbNext">›</button>
+  <div class="lb-pager" id="nxLbPager">1 / 1</div>
+  <button class="lb-dl" title="下载">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 2v9m0 0l-3-3m3 3l3-3M3 13h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="nxToast"></div>
+
+<script>
+(function(){
+  const MAX = 5;
+  const MAX_IMG = 10 * 1024 * 1024;
+  const MAX_DOC = 50 * 1024 * 1024;
+  const DOC_EXT = {
+    pdf:  {label:'PDF', bg:'#F7C1C1', fg:'#501313'},
+    doc:  {label:'DOC', bg:'#B5D4F4', fg:'#042C53'},
+    docx: {label:'DOC', bg:'#B5D4F4', fg:'#042C53'},
+    xls:  {label:'XLS', bg:'#C0DD97', fg:'#173404'},
+    xlsx: {label:'XLS', bg:'#C0DD97', fg:'#173404'},
+    ppt:  {label:'PPT', bg:'#FAC775', fg:'#412402'},
+    pptx: {label:'PPT', bg:'#FAC775', fg:'#412402'}
+  };
+
+  const $ = id => document.getElementById(id);
+  const shell = $('nxShell'), input = $('nxInput'), clip = $('nxClip'), fileIn = $('nxFile');
+  const pending = $('nxPending'), hint = $('nxHint'), sendBtn = $('nxSend'), counter = $('nxCounter');
+  const comments = $('nxComments'), cntEl = $('nxCount'), toast = $('nxToast');
+  const lb = $('nxLb'), lbImg = $('nxLbImg'), lbPager = $('nxLbPager'),
+        lbClose = $('nxLbClose'), lbPrev = $('nxLbPrev'), lbNext = $('nxLbNext');
+
+  let queue = [], uid = 0, lbImgs = [], lbIdx = 0, commentCount = 4;
+
+  function showToast(msg){
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => toast.classList.remove('show'), 2200);
+  }
+  function fmtSize(n){
+    if (n < 1024) return n + ' B';
+    if (n < 1024*1024) return (n/1024).toFixed(0) + ' KB';
+    return (n/1024/1024).toFixed(1) + ' MB';
+  }
+  function getExt(name){ return (name.split('.').pop() || '').toLowerCase(); }
+  function isImage(file){ return file.type && file.type.startsWith('image/'); }
+
+  function addFiles(files){
+    for (const f of files){
+      if (queue.length >= MAX){ showToast('最多 5 个附件'); break; }
+      const img = isImage(f);
+      if (img && f.size > MAX_IMG){ showToast('图片最大 10MB'); continue; }
+      if (!img && f.size > MAX_DOC){ showToast('文档最大 50MB'); continue; }
+      const ext = getExt(f.name);
+      if (!img && !DOC_EXT[ext]){ showToast('不支持的文件类型'); continue; }
+      const item = {
+        id: ++uid, file: f, img,
+        progress: 0, state: 'uploading',
+        url: img ? URL.createObjectURL(f) : null
+      };
+      queue.push(item);
+      simulate(item);
+    }
+    render();
+  }
+
+  function simulate(item){
+    const speed = 8 + Math.random() * 10;
+    const tick = () => {
+      if (!queue.find(q => q.id === item.id)) return;
+      item.progress = Math.min(100, item.progress + speed);
+      if (item.progress >= 100){
+        item.state = Math.random() < 0.1 ? 'failed' : 'done';
+        render();
+        return;
+      }
+      render();
+      setTimeout(tick, 200);
+    };
+    setTimeout(tick, 200);
+  }
+
+  function retry(item){ item.state = 'uploading'; item.progress = 0; simulate(item); render(); }
+
+  function remove(id){
+    const i = queue.findIndex(q => q.id === id);
+    if (i >= 0){
+      if (queue[i].url) URL.revokeObjectURL(queue[i].url);
+      queue.splice(i, 1);
+      render();
+    }
+  }
+
+  function render(){
+    pending.innerHTML = '';
+    queue.forEach(item => {
+      if (item.img){
+        const tile = document.createElement('div');
+        tile.className = 'img-tile';
+        tile.innerHTML = `<img src="${item.url}" alt="">`;
+        if (item.state === 'uploading'){
+          tile.innerHTML += `<div class="uploading"><div class="spinner"></div></div>`;
+        } else if (item.state === 'failed'){
+          tile.innerHTML += `<div class="uploading" style="background:rgba(163,45,45,0.65);font-size:11px;color:white;cursor:pointer;" data-retry="${item.id}">重试</div>`;
+        }
+        tile.innerHTML += `<button class="remove" data-remove="${item.id}">×</button>`;
+        pending.appendChild(tile);
+      } else {
+        const ext = getExt(item.file.name);
+        const meta = DOC_EXT[ext] || DOC_EXT.pdf;
+        const tile = document.createElement('div');
+        tile.className = 'doc-tile' + (item.state === 'failed' ? ' failed' : '');
+        tile.innerHTML = `
+          <div class="doc-icon" style="background:${meta.bg};color:${meta.fg};">${meta.label}</div>
+          <div class="doc-info">
+            <div class="doc-name">${item.file.name}</div>
+            <div class="doc-meta" style="${item.state === 'failed' ? 'color:#A32D2D;cursor:pointer;' : ''}" ${item.state === 'failed' ? `data-retry="${item.id}"` : ''}>${item.state === 'failed' ? '上传失败，点击重试' : fmtSize(item.file.size)}</div>
+          </div>
+          <button class="remove" data-remove="${item.id}">×</button>
+          ${item.state === 'uploading' ? `<div class="progress-bar"><span style="width:${item.progress}%"></span></div>` : ''}
+        `;
+        pending.appendChild(tile);
+      }
+    });
+    hint.textContent = queue.length ? `${queue.length} / ${MAX} 个附件` : '';
+    clip.classList.toggle('disabled', queue.length >= MAX);
+    updateSend();
+    counter.textContent = `${input.value.length} / 2000`;
+  }
+
+  function updateSend(){
+    const hasContent = input.value.trim().length > 0 || queue.some(q => q.state === 'done');
+    const uploading = queue.some(q => q.state === 'uploading');
+    if (uploading){
+      sendBtn.textContent = '上传中...';
+      sendBtn.classList.remove('active');
+      return;
+    }
+    sendBtn.textContent = '发送';
+    sendBtn.classList.toggle('active', hasContent);
+  }
+
+  function send(){
+    if (!sendBtn.classList.contains('active')) return;
+    const text = input.value.trim();
+    const atts = queue.filter(q => q.state === 'done').map(q => ({
+      img: q.img, url: q.url, name: q.file.name, size: q.file.size, ext: getExt(q.file.name)
+    }));
+    if (!text && !atts.length) return;
+
+    const card = document.createElement('div');
+    card.className = 'comment';
+    card.dataset.cid = 'my-' + Date.now();
+    card.dataset.owner = 'self';
+    const imgs = atts.filter(a => a.img);
+    const docs = atts.filter(a => !a.img);
+
+    card.innerHTML = `
+      <div class="comment-head">
+        <div class="comment-avatar">你</div>
+        <div class="comment-name">maixiao（你）</div>
+      </div>
+      <div class="comment-text">${escapeHtml(text)}</div>
+      <div class="att-imgs">${imgs.map((a,i) => `<div class="att-img" data-idx="${i}"><img src="${a.url}" alt=""></div>`).join('')}</div>
+      <div class="att-docs">${docs.map(a => {
+        const m = DOC_EXT[a.ext] || DOC_EXT.pdf;
+        return `<div class="att-doc">
+          <div class="doc-icon" style="background:${m.bg};color:${m.fg};">${m.label}</div>
+          <div class="doc-info">
+            <div class="doc-name">${escapeHtml(a.name)}</div>
+            <div class="doc-meta">${fmtSize(a.size)}</div>
+          </div>
+          <div class="dl">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 2v9m0 0l-3-3m3 3l3-3M3 13h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+        </div>`;
+      }).join('')}</div>
+      <div class="comment-meta"><span>刚刚</span><span class="link" data-reply="${card.dataset.cid}">回复</span><span class="link" data-delete>删除</span></div>
+    `;
+    card._imgs = imgs.map(a => a.url);
+    comments.insertBefore(card, comments.firstChild);
+
+    commentCount += 1;
+    cntEl.textContent = commentCount;
+    input.value = '';
+    shell.classList.remove('active');
+    queue = [];
+    render();
+  }
+
+  function escapeHtml(s){
+    return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  // 事件绑定
+  clip.addEventListener('click', () => {
+    if (!clip.classList.contains('disabled')) fileIn.click();
+  });
+  fileIn.addEventListener('change', e => { addFiles(e.target.files); fileIn.value = ''; });
+  input.addEventListener('focus', () => shell.classList.add('active'));
+  input.addEventListener('blur', () => { if (!input.value) shell.classList.remove('active'); });
+  input.addEventListener('input', () => {
+    updateSend();
+    counter.textContent = `${input.value.length} / 2000`;
+  });
+  sendBtn.addEventListener('click', send);
+
+  pending.addEventListener('click', e => {
+    const r = e.target.closest('[data-remove]');
+    if (r){ remove(+r.dataset.remove); return; }
+    const rt = e.target.closest('[data-retry]');
+    if (rt){
+      const item = queue.find(q => q.id === +rt.dataset.retry);
+      if (item) retry(item);
+    }
+  });
+
+  // 拖拽
+  let dragDepth = 0;
+  shell.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; shell.classList.add('drag'); });
+  shell.addEventListener('dragleave', e => {
+    e.preventDefault(); dragDepth--;
+    if (dragDepth <= 0){ dragDepth = 0; shell.classList.remove('drag'); }
+  });
+  shell.addEventListener('dragover', e => e.preventDefault());
+  shell.addEventListener('drop', e => {
+    e.preventDefault();
+    dragDepth = 0;
+    shell.classList.remove('drag');
+    if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+  });
+
+  // 粘贴图片
+  input.addEventListener('paste', e => {
+    const items = (e.clipboardData || {}).items || [];
+    const imgs = [];
+    for (const it of items){
+      if (it.kind === 'file'){
+        const f = it.getAsFile();
+        if (f) imgs.push(f);
+      }
+    }
+    if (imgs.length){ e.preventDefault(); addFiles(imgs); }
+  });
+
+  // Lightbox
+  comments.addEventListener('click', e => {
+    const img = e.target.closest('.att-img');
+    if (!img) return;
+    const card = img.closest('.comment');
+    lbImgs = card._imgs || [img.querySelector('img').src];
+    lbIdx = +img.dataset.idx || 0;
+    openLb();
+  });
+  function openLb(){ lb.classList.add('open'); updateLb(); }
+  function closeLb(){ lb.classList.remove('open'); }
+  function updateLb(){
+    lbImg.src = lbImgs[lbIdx];
+    lbPager.textContent = `${lbIdx+1} / ${lbImgs.length}`;
+    lbPrev.style.display = lbImgs.length > 1 ? '' : 'none';
+    lbNext.style.display = lbImgs.length > 1 ? '' : 'none';
+  }
+  lbClose.addEventListener('click', closeLb);
+  lbPrev.addEventListener('click', () => { lbIdx = (lbIdx - 1 + lbImgs.length) % lbImgs.length; updateLb(); });
+  lbNext.addEventListener('click', () => { lbIdx = (lbIdx + 1) % lbImgs.length; updateLb(); });
+  lb.addEventListener('click', e => { if (e.target === lb) closeLb(); });
+  document.addEventListener('keydown', e => {
+    if (!lb.classList.contains('open')) return;
+    if (e.key === 'Escape') closeLb();
+    if (e.key === 'ArrowLeft') lbPrev.click();
+    if (e.key === 'ArrowRight') lbNext.click();
+  });
+
+  // ============ 回复模块（克制版评论） ============
+  const REPLY_MAX = 3; // 回复附件上限更低
+  const replyStates = {}; // cid -> { queue, uid, shell, input, clip, pending, sendBtn, hint, fileIn, dragDepth }
+
+  function initReplyBox(cid, triggerEl){
+    if (replyStates[cid] && replyStates[cid].box){
+      // 已经初始化过，toggle
+      const s = replyStates[cid];
+      s.box.classList.toggle('open');
+      if (s.box.classList.contains('open')) s.input.focus();
+      return;
+    }
+    const comment = document.querySelector(`.comment[data-cid="${cid}"]`);
+    if (!comment) return;
+
+    const box = document.createElement('div');
+    box.className = 'reply-box open';
+    box.innerHTML = `
+      <div class="reply-shell">
+        <textarea class="reply-input" placeholder="写下你的回复…"></textarea>
+        <div class="reply-clip" title="上传附件（图片可直接 Cmd+V 粘贴）">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M10.5 4.5l-5.3 5.3a1.8 1.8 0 002.5 2.5l5.6-5.6a3 3 0 00-4.2-4.2L3.5 8.1a4.2 4.2 0 005.9 5.9l5-5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <input type="file" class="reply-file" multiple accept="image/png,image/jpeg,image/gif,image/webp,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" style="display:none;" />
+      </div>
+      <div class="reply-pending"></div>
+      <div class="reply-footer">
+        <span class="reply-hint"></span>
+        <div class="reply-actions">
+          <button class="btn-ghost" data-cancel>取消</button>
+          <button class="btn-primary-sm" data-send>回复</button>
+        </div>
+      </div>
+    `;
+    comment.appendChild(box);
+
+    const state = {
+      cid, box,
+      queue: [], uid: 0,
+      shell: box.querySelector('.reply-shell'),
+      input: box.querySelector('.reply-input'),
+      clip: box.querySelector('.reply-clip'),
+      pending: box.querySelector('.reply-pending'),
+      sendBtn: box.querySelector('[data-send]'),
+      cancelBtn: box.querySelector('[data-cancel]'),
+      hint: box.querySelector('.reply-hint'),
+      fileIn: box.querySelector('.reply-file'),
+      dragDepth: 0
+    };
+    replyStates[cid] = state;
+
+    state.input.focus();
+
+    state.clip.addEventListener('click', () => {
+      if (!state.clip.classList.contains('disabled')) state.fileIn.click();
+    });
+    state.fileIn.addEventListener('change', e => { addReplyFiles(state, e.target.files); state.fileIn.value = ''; });
+    state.input.addEventListener('input', () => renderReply(state));
+
+    state.shell.addEventListener('dragenter', e => { e.preventDefault(); state.dragDepth++; state.shell.classList.add('drag'); });
+    state.shell.addEventListener('dragleave', e => {
+      e.preventDefault(); state.dragDepth--;
+      if (state.dragDepth <= 0){ state.dragDepth = 0; state.shell.classList.remove('drag'); }
+    });
+    state.shell.addEventListener('dragover', e => e.preventDefault());
+    state.shell.addEventListener('drop', e => {
+      e.preventDefault(); state.dragDepth = 0; state.shell.classList.remove('drag');
+      if (e.dataTransfer.files.length) addReplyFiles(state, e.dataTransfer.files);
+    });
+    state.input.addEventListener('paste', e => {
+      const items = (e.clipboardData || {}).items || [];
+      const imgs = [];
+      for (const it of items){
+        if (it.kind === 'file'){ const f = it.getAsFile(); if (f) imgs.push(f); }
+      }
+      if (imgs.length){ e.preventDefault(); addReplyFiles(state, imgs); }
+    });
+
+    state.pending.addEventListener('click', e => {
+      const r = e.target.closest('[data-remove]');
+      if (r){
+        const id = +r.dataset.remove;
+        const i = state.queue.findIndex(q => q.id === id);
+        if (i >= 0){ if (state.queue[i].url) URL.revokeObjectURL(state.queue[i].url); state.queue.splice(i, 1); renderReply(state); }
+        return;
+      }
+      const rt = e.target.closest('[data-retry]');
+      if (rt){
+        const item = state.queue.find(q => q.id === +rt.dataset.retry);
+        if (item){ item.state = 'uploading'; item.progress = 0; simulateReply(state, item); renderReply(state); }
+      }
+    });
+
+    state.cancelBtn.addEventListener('click', () => closeReply(state));
+    state.sendBtn.addEventListener('click', () => sendReply(state));
+
+    renderReply(state);
+  }
+
+  function addReplyFiles(state, files){
+    for (const f of files){
+      if (state.queue.length >= REPLY_MAX){ showToast(`回复最多 ${REPLY_MAX} 个附件`); break; }
+      const img = isImage(f);
+      if (img && f.size > MAX_IMG){ showToast('图片最大 10MB'); continue; }
+      if (!img && f.size > MAX_DOC){ showToast('文档最大 50MB'); continue; }
+      const ext = getExt(f.name);
+      if (!img && !DOC_EXT[ext]){ showToast('不支持的文件类型'); continue; }
+      const item = {
+        id: ++state.uid, file: f, img,
+        progress: 0, state: 'uploading',
+        url: img ? URL.createObjectURL(f) : null
+      };
+      state.queue.push(item);
+      simulateReply(state, item);
+    }
+    renderReply(state);
+  }
+
+  function simulateReply(state, item){
+    const speed = 10 + Math.random() * 12;
+    const tick = () => {
+      if (!state.queue.find(q => q.id === item.id)) return;
+      item.progress = Math.min(100, item.progress + speed);
+      if (item.progress >= 100){
+        item.state = Math.random() < 0.08 ? 'failed' : 'done';
+        renderReply(state);
+        return;
+      }
+      renderReply(state);
+      setTimeout(tick, 180);
+    };
+    setTimeout(tick, 180);
+  }
+
+  function renderReply(state){
+    state.pending.innerHTML = '';
+    state.queue.forEach(item => {
+      if (item.img){
+        const tile = document.createElement('div');
+        tile.className = 'img-tile';
+        tile.style.width = '60px'; tile.style.height = '60px';
+        tile.innerHTML = `<img src="${item.url}" alt="">`;
+        if (item.state === 'uploading'){
+          tile.innerHTML += `<div class="uploading"><div class="spinner" style="width:20px;height:20px;border-width:2px;"></div></div>`;
+        } else if (item.state === 'failed'){
+          tile.innerHTML += `<div class="uploading" style="background:rgba(163,45,45,0.65);font-size:10px;color:white;cursor:pointer;" data-retry="${item.id}">重试</div>`;
+        }
+        tile.innerHTML += `<button class="remove" data-remove="${item.id}">×</button>`;
+        state.pending.appendChild(tile);
+      } else {
+        const ext = getExt(item.file.name);
+        const meta = DOC_EXT[ext] || DOC_EXT.pdf;
+        const tile = document.createElement('div');
+        tile.className = 'doc-tile' + (item.state === 'failed' ? ' failed' : '');
+        tile.style.width = '180px'; tile.style.height = '60px';
+        tile.innerHTML = `
+          <div class="doc-icon" style="background:${meta.bg};color:${meta.fg};width:32px;height:32px;font-size:10px;">${meta.label}</div>
+          <div class="doc-info">
+            <div class="doc-name" style="font-size:11.5px;">${item.file.name}</div>
+            <div class="doc-meta" style="font-size:10px;${item.state === 'failed' ? 'color:#A32D2D;cursor:pointer;' : ''}" ${item.state === 'failed' ? `data-retry="${item.id}"` : ''}>${item.state === 'failed' ? '失败，点击重试' : fmtSize(item.file.size)}</div>
+          </div>
+          <button class="remove" data-remove="${item.id}">×</button>
+          ${item.state === 'uploading' ? `<div class="progress-bar"><span style="width:${item.progress}%"></span></div>` : ''}
+        `;
+        state.pending.appendChild(tile);
+      }
+    });
+    state.hint.textContent = state.queue.length ? `${state.queue.length} / ${REPLY_MAX} 个附件` : '';
+    state.clip.classList.toggle('disabled', state.queue.length >= REPLY_MAX);
+
+    const hasContent = state.input.value.trim().length > 0 || state.queue.some(q => q.state === 'done');
+    const uploading = state.queue.some(q => q.state === 'uploading');
+    if (uploading){
+      state.sendBtn.textContent = '上传中...';
+      state.sendBtn.classList.remove('active');
+    } else {
+      state.sendBtn.textContent = '回复';
+      state.sendBtn.classList.toggle('active', hasContent);
+    }
+  }
+
+  function closeReply(state){
+    state.queue.forEach(q => { if (q.url) URL.revokeObjectURL(q.url); });
+    state.box.remove();
+    delete replyStates[state.cid];
+  }
+
+  function sendReply(state){
+    if (!state.sendBtn.classList.contains('active')) return;
+    const text = state.input.value.trim();
+    const atts = state.queue.filter(q => q.state === 'done').map(q => ({
+      img: q.img, url: q.url, name: q.file.name, size: q.file.size, ext: getExt(q.file.name)
+    }));
+    if (!text && !atts.length) return;
+
+    const imgs = atts.filter(a => a.img);
+    const docs = atts.filter(a => !a.img);
+
+    // 找到被回复评论之后的位置：插到它所属"话题组"的最后一条 indented 之后
+    const parent = document.querySelector(`.comment[data-cid="${state.cid}"]`);
+    if (!parent) return;
+
+    const newReply = document.createElement('div');
+    newReply.className = 'comment indented';
+    newReply.dataset.cid = 'my-r-' + Date.now();
+    newReply.dataset.owner = 'self';
+    newReply.innerHTML = `
+      <div class="comment-head">
+        <div class="comment-avatar">你</div>
+        <div class="comment-name">maixiao（你）</div>
+      </div>
+      <div class="comment-text">${escapeHtml(text)}</div>
+      <div class="att-imgs">${imgs.map((a,i) => `<div class="att-img" data-idx="${i}"><img src="${a.url}" alt=""></div>`).join('')}</div>
+      <div class="att-docs">${docs.map(a => {
+        const m = DOC_EXT[a.ext] || DOC_EXT.pdf;
+        return `<div class="att-doc">
+          <div class="doc-icon" style="background:${m.bg};color:${m.fg};">${m.label}</div>
+          <div class="doc-info">
+            <div class="doc-name">${escapeHtml(a.name)}</div>
+            <div class="doc-meta">${fmtSize(a.size)}</div>
+          </div>
+          <div class="dl">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M8 2v9m0 0l-3-3m3 3l3-3M3 13h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+        </div>`;
+      }).join('')}</div>
+      <div class="comment-meta"><span>刚刚</span><span class="link" data-delete>删除</span></div>
+    `;
+    newReply._imgs = imgs.map(a => a.url);
+
+    // 找到父评论组的最后一条嵌套回复，插在它之后；若没有嵌套，则直接插在父评论之后
+    let insertAfter = parent;
+    let next = parent.nextElementSibling;
+    while (next && next.classList.contains('indented')){
+      insertAfter = next;
+      next = next.nextElementSibling;
+    }
+    insertAfter.after(newReply);
+
+    commentCount += 1;
+    cntEl.textContent = commentCount;
+
+    closeReply(state);
+  }
+
+  // 评论列表上事件委托：点"回复" / 点"删除"
+  comments.addEventListener('click', e => {
+    const replyTrigger = e.target.closest('[data-reply]');
+    if (replyTrigger){
+      initReplyBox(replyTrigger.dataset.reply, replyTrigger);
+      return;
+    }
+    const delTrigger = e.target.closest('[data-delete]');
+    if (delTrigger){
+      const card = delTrigger.closest('.comment');
+      if (card) confirmDelete(card);
+    }
+  });
+
+  // ============ 删除 · 二次确认 ============
+  function confirmDelete(card){
+    const isTopLevel = !card.classList.contains('indented');
+    let hasChildReplies = false;
+    if (isTopLevel){
+      const n = card.nextElementSibling;
+      if (n && n.classList.contains('indented')) hasChildReplies = true;
+    }
+
+    // 判断是否有附件
+    const hasAtts = !!card.querySelector('.att-img, .att-doc');
+
+    // 文案组合：基础 + 附件提示（若有）+ 孤儿提示（若有）
+    const parts = [];
+    parts.push('删除后无法恢复。');
+    if (hasAtts) parts.push('该评论的附件会一并删除。');
+    let body = parts.join('');
+    if (hasChildReplies){
+      body += '<div class="dialog-hint">下方的回复将保留，此处会显示"此评论已被发布者删除"。</div>';
+    }
+
+    openConfirmDialog({
+      title: '确认删除这条评论？',
+      body,
+      confirmText: '删除',
+      confirmDanger: true,
+      onConfirm: () => deleteComment(card)
+    });
+  }
+
+  function deleteComment(card){
+    // 只删自己的这一条。如果是顶层评论且下方有嵌套回复，保留嵌套，把父评论替换成"已删除"占位
+    const parent = card.parentNode;
+    const isTopLevel = !card.classList.contains('indented');
+
+    let hasChildReplies = false;
+    if (isTopLevel){
+      const n = card.nextElementSibling;
+      if (n && n.classList.contains('indented')) hasChildReplies = true;
+    }
+
+    if (hasChildReplies){
+      const placeholder = document.createElement('div');
+      placeholder.className = 'comment-deleted';
+      placeholder.textContent = '此评论已被发布者删除';
+      parent.insertBefore(placeholder, card);
+    }
+    card.remove();
+
+    commentCount = Math.max(0, commentCount - 1);
+    cntEl.textContent = commentCount;
+    showToast('已删除');
+  }
+
+  // ============ 通用确认弹窗 ============
+  function openConfirmDialog({ title, body, confirmText = '确认', cancelText = '取消', confirmDanger = false, onConfirm }){
+    let overlay = document.getElementById('nxDialog');
+    if (!overlay){
+      overlay = document.createElement('div');
+      overlay.id = 'nxDialog';
+      overlay.className = 'nx-dialog-overlay';
+      overlay.innerHTML = `
+        <div class="nx-dialog">
+          <div class="nx-dialog-title"></div>
+          <div class="nx-dialog-body"></div>
+          <div class="nx-dialog-actions">
+            <button class="btn-ghost" data-dialog-cancel></button>
+            <button class="btn-danger" data-dialog-confirm></button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+    }
+    const dTitle = overlay.querySelector('.nx-dialog-title');
+    const dBody = overlay.querySelector('.nx-dialog-body');
+    const dConfirm = overlay.querySelector('[data-dialog-confirm]');
+    const dCancel = overlay.querySelector('[data-dialog-cancel]');
+
+    dTitle.textContent = title;
+    dBody.innerHTML = body;
+    dConfirm.textContent = confirmText;
+    dCancel.textContent = cancelText;
+    dConfirm.className = confirmDanger ? 'btn-danger' : 'btn-primary-sm active';
+
+    const close = () => {
+      overlay.classList.remove('open');
+      dConfirm.onclick = null;
+      dCancel.onclick = null;
+      overlay.onclick = null;
+      document.removeEventListener('keydown', escClose);
+    };
+    const escClose = (e) => { if (e.key === 'Escape') close(); };
+
+    dConfirm.onclick = () => { onConfirm && onConfirm(); close(); };
+    dCancel.onclick = close;
+    overlay.onclick = (e) => { if (e.target === overlay) close(); };
+    document.addEventListener('keydown', escClose);
+
+    requestAnimationFrame(() => overlay.classList.add('open'));
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
